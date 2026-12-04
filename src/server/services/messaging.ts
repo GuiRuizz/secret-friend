@@ -161,7 +161,7 @@ export async function getManualSendData(messageId: string, ownerUserId: string):
     participantName: context.participantName,
     phone: context.phone,
     publicToken: context.publicToken,
-    suggestedGiftCents: event?.suggestedGiftCents ?? null,
+    suggestedGiftCents: event.suggestedGiftCents ?? null,
   }
 }
 

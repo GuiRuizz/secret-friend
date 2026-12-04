@@ -8,22 +8,35 @@ export const Route = createFileRoute('/auth/google/callback')({
     error: typeof search.error === 'string' ? search.error : undefined,
   }),
   loaderDeps: ({ search }) => search,
+  
   loader: async ({ deps }) => {
+    let result
+
     try {
-      const result = await completeGoogleLogin({ data: deps })
-      throw redirect({ to: result.redirectTo || '/' })
+      result = await completeGoogleLogin({ data: deps })
     } catch (error) {
+      console.error('[Google Login] Erro ao autenticar:', error)
+
       const message =
-        error instanceof Error ? error.message : 'Não foi possível entrar com Google.'
-      // If it's a redirect, rethrow
-      if (error && typeof error === 'object' && 'href' in (error as any)) throw error
+        error instanceof Error
+          ? error.message
+          : typeof error === 'string'
+            ? error
+            : 'Não foi possível entrar com Google.'
+
       return { error: message }
     }
+
+    throw redirect({
+      to: result.redirectTo || '/',
+    })
   },
+
   component: GoogleCallbackPage,
 })
 
 function GoogleCallbackPage() {
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
   const { error } = Route.useLoaderData() as { error?: string }
   return (
     <main className="min-h-screen bg-[var(--page-bg)] px-4 py-10 text-[var(--sea-ink)]">
