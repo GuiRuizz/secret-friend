@@ -273,9 +273,9 @@ function DrawPage() {
               <Alert
                 tone="warning"
                 className="mt-5"
-                title="Ajustes necessÃ¡rios"
+                title="Ajustes necessários"
               >
-                Revise as famÃ­lias, participantes e restriÃ§Ãµes antes de sortear.
+                Revise as famílias, participantes e restrições antes de sortear.
               </Alert>
             )}
           </Card>
@@ -287,18 +287,18 @@ function DrawPage() {
             </h2>
             <div className="mt-3 space-y-3 text-sm text-[var(--sea-ink-soft)]">
               <p>
-                Os pares sorteados sÃ£o gravados com criptografia AES-256-GCM. O
-                banco guarda apenas um hash para garantir que ninguÃ©m seja
+                Os pares sorteados são gravados com criptografia AES-256-GCM. O
+                banco guarda apenas um hash para garantir que ninguÉm seja
                 sorteado duas vezes.
               </p>
               <p>
                 O painel de envio mostra somente o status das mensagens. Para
-                ver as combinaÃ§Ãµes, vocÃª precisa confirmar a revelaÃ§Ã£o â evita
-                exposiÃ§Ã£o acidental durante o envio.
+                ver as combinações, você precisa confirmar a revelação — evita
+                exposição acidental durante o envio.
               </p>
               <p>
-                Cada participante recebe apenas o prÃ³prio resultado. Nenhum
-                endpoint pÃºblico expÃµe os pares.
+                Cada participante recebe apenas o próprio resultado. Nenhum
+                endpoint público expõe os pares.
               </p>
             </div>
           </Card>
@@ -315,7 +315,7 @@ function DrawPage() {
               </div>
               <Badge tone="success">
                 <CheckCircleIcon size={12} />
-                VÃ¡lido
+                válido
               </Badge>
             </div>
 
@@ -354,7 +354,7 @@ function DrawPage() {
                       className="rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] p-3"
                     >
                       <p className="mb-2 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-[var(--sea-ink-soft)]">
-                        Ciclo {cycle.index} Â· {cycle.names.length} pessoas
+                        Ciclo {cycle.index} á {cycle.names.length} pessoas
                       </p>
                       <div className="flex flex-wrap items-center gap-1.5">
                         {cycle.names.map((name, index) => (
@@ -376,7 +376,7 @@ function DrawPage() {
                         </span>
                       </div>
                       <p className="mt-2 text-[0.68rem] text-[var(--sea-ink-soft)]">
-                        A seta indica quem cada pessoa tirou. O Ãºltimo tira o
+                        A seta indica quem cada pessoa tirou. O Último tira o
                         primeiro.
                       </p>
                     </div>
