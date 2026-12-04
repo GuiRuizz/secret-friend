@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { decryptSecret, encryptSecret, hashSecret } from './crypto'
-import { resetDbForTests } from './db'
+import { exec, newId, nowIso, resetDbForTests } from './db'
 import { executeDraw, resetDraw, revealDraw } from './services/draw'
 import { getMessageHistory, sendMessage } from './services/messaging'
 import { getWhatsAppProviderInfo } from './whatsapp'
@@ -13,8 +13,20 @@ import {
 } from './repositories/draws'
 import { listMessageRecords } from './repositories/messages'
 
+async function seedUser() {
+  const id = newId()
+  await exec(
+    `INSERT INTO users (id, email, name, avatar_url, created_at, updated_at)
+     VALUES (?, ?, ?, NULL, ?, ?)`,
+    [id, `user-${id}@test.local`, 'Usu�rio Teste', nowIso(), nowIso()],
+  )
+  return { id }
+}
+
 async function seedEvent(restrictFamily = false) {
+  const user = await seedUser()
   const event = await createEventRecord({
+    ownerUserId: user.id,
     name: 'Amigo Secreto Teste',
     description: '',
     eventDate: '2026-12-20',
@@ -23,7 +35,7 @@ async function seedEvent(restrictFamily = false) {
 
   const family = await createFamilyRecord({
     eventId: event.id,
-    name: 'Família Teste',
+    name: 'Fam�lia Teste',
     allowSameFamily: !restrictFamily,
   })
 
@@ -39,7 +51,7 @@ async function seedEvent(restrictFamily = false) {
     )
   }
 
-  return { event, family, participants }
+  return { event, family, participants, ownerUserId: user.id }
 }
 
 beforeEach(async () => {
@@ -55,14 +67,14 @@ describe('crypto', () => {
     expect(decryptSecret(encrypted)).toBe('participante-123')
   })
 
-  it('detecta adulteração do conteúdo', () => {
+  it('detecta adultera��o do conte�do', () => {
     const encrypted = encryptSecret('participante-123')
     expect(() =>
       decryptSecret({ ...encrypted, ciphertext: 'conteudo-adulterado' }),
     ).toThrow()
   })
 
-  it('gera hashes determinísticos para unicidade', () => {
+  it('gera hashes determin�sticos para unicidade', () => {
     expect(hashSecret('a')).toBe(hashSecret('a'))
     expect(hashSecret('a')).not.toBe(hashSecret('b'))
   })
@@ -70,8 +82,8 @@ describe('crypto', () => {
 
 describe('draw service', () => {
   it('persiste o sorteio, cria mensagens pendentes e permite revelar ciclos', async () => {
-    const { event, participants } = await seedEvent()
-    const result = await executeDraw(event.id)
+    const { event, participants, ownerUserId } = await seedEvent()
+    const result = await executeDraw(event.id, ownerUserId)
 
     expect(result.ok).toBe(true)
     if (!result.ok) return
@@ -92,7 +104,7 @@ describe('draw service', () => {
     expect(messages).toHaveLength(participants.length)
     expect(messages.every((message) => message.status === 'pending')).toBe(true)
 
-    const reveal = await revealDraw(event.id)
+    const reveal = await revealDraw(event.id, ownerUserId)
     expect(reveal.cycles.length).toBeGreaterThanOrEqual(1)
     for (const cycle of reveal.cycles) {
       expect(cycle.names.length).toBeGreaterThanOrEqual(3)
@@ -101,61 +113,61 @@ describe('draw service', () => {
   })
 
   it('bloqueia um segundo sorteio para o mesmo evento', async () => {
-    const { event } = await seedEvent()
-    expect((await executeDraw(event.id)).ok).toBe(true)
+    const { event, ownerUserId } = await seedEvent()
+    expect((await executeDraw(event.id, ownerUserId)).ok).toBe(true)
 
-    const second = await executeDraw(event.id)
+    const second = await executeDraw(event.id, ownerUserId)
     expect(second.ok).toBe(false)
   })
 
   it('permite refazer o sorteio mesmo depois de enviar mensagens', async () => {
-    const { event } = await seedEvent()
-    await executeDraw(event.id)
+    const { event, ownerUserId } = await seedEvent()
+    await executeDraw(event.id, ownerUserId)
 
     const draw = (await getDrawRecordByEvent(event.id))!
     const message = (await listMessageRecords(draw.id))[0]
-    await sendMessage(message.id)
+    await sendMessage(message.id, ownerUserId)
 
-    expect((await resetDraw(event.id)).ok).toBe(true)
+    expect((await resetDraw(event.id, ownerUserId)).ok).toBe(true)
     expect(await getDrawRecordByEvent(event.id)).toBeNull()
   })
 
   it('permite refazer quando nenhuma mensagem foi enviada', async () => {
-    const { event } = await seedEvent()
-    expect((await executeDraw(event.id)).ok).toBe(true)
-    expect((await resetDraw(event.id)).ok).toBe(true)
+    const { event, ownerUserId } = await seedEvent()
+    expect((await executeDraw(event.id, ownerUserId)).ok).toBe(true)
+    expect((await resetDraw(event.id, ownerUserId)).ok).toBe(true)
     expect(await getDrawRecordByEvent(event.id)).toBeNull()
-    expect((await executeDraw(event.id)).ok).toBe(true)
+    expect((await executeDraw(event.id, ownerUserId)).ok).toBe(true)
   })
 })
 
 describe('messaging service', () => {
-  it('envia a mensagem individual pelo simulador e não duplica o envio', async () => {
-    const { event } = await seedEvent()
-    await executeDraw(event.id)
+  it('envia a mensagem individual pelo simulador e n�o duplica o envio', async () => {
+    const { event, ownerUserId } = await seedEvent()
+    await executeDraw(event.id, ownerUserId)
 
     const draw = (await getDrawRecordByEvent(event.id))!
     const message = (await listMessageRecords(draw.id))[0]
 
     expect(getWhatsAppProviderInfo().simulated).toBe(true)
 
-    const first = await sendMessage(message.id)
+    const first = await sendMessage(message.id, ownerUserId)
     expect(first.ok).toBe(true)
     expect(first.message.status).toBe('sent')
     expect(first.message.attempts).toBe(1)
 
-    const second = await sendMessage(message.id)
+    const second = await sendMessage(message.id, ownerUserId)
     expect(second.ok).toBe(true)
     expect(second.alreadySent).toBe(true)
     expect(second.message.attempts).toBe(1)
 
-    const history = await getMessageHistory(event.id)
+    const history = await getMessageHistory(event.id, ownerUserId)
     expect(history.some((item) => item.status === 'sent')).toBe(true)
   })
 
   it('permite reenviar uma mensagem que falhou', async () => {
-    const { event, participants } = await seedEvent()
-    await executeDraw(event.id)
+    const { event, participants, ownerUserId } = await seedEvent()
+    await executeDraw(event.id, ownerUserId)
 
     const draw = (await getDrawRecordByEvent(event.id))!
     const message = (await listMessageRecords(draw.id)).find(
@@ -164,14 +176,14 @@ describe('messaging service', () => {
 
     process.env.MOCK_WHATSAPP_FAIL_PHONE = participants[0].phone
 
-    const failed = await sendMessage(message.id)
+    const failed = await sendMessage(message.id, ownerUserId)
     expect(failed.ok).toBe(false)
     expect(failed.message.status).toBe('failed')
     expect(failed.message.attempts).toBe(1)
 
     delete process.env.MOCK_WHATSAPP_FAIL_PHONE
 
-    const retried = await sendMessage(message.id)
+    const retried = await sendMessage(message.id, ownerUserId)
     expect(retried.ok).toBe(true)
     expect(retried.message.status).toBe('sent')
     expect(retried.message.attempts).toBe(2)

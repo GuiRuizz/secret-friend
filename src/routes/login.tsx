@@ -1,19 +1,8 @@
-import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
+﻿import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useState } from 'react'
-import type { FormEvent } from 'react'
-import { getAuthInfo, login } from '#/server/functions/auth'
-import {
-  AlertCircleIcon,
-  EyeIcon,
-  EyeOffIcon,
-  GiftIcon,
-  KeyIcon,
-  LockIcon,
-  ShieldIcon,
-  SparklesIcon,
-  WhatsAppIcon,
-} from '#/components/icons'
-import { Alert, Button, Card, Field, Input } from '#/components/ui'
+import { getAuthInfo, getGoogleLoginUrl } from '#/server/functions/auth'
+import { GiftIcon, ShieldIcon, SparklesIcon, WhatsAppIcon } from '#/components/icons'
+import { Alert, Button, Card } from '#/components/ui'
 import ThemeToggle from '#/components/ThemeToggle'
 
 export const Route = createFileRoute('/login')({
@@ -31,168 +20,162 @@ export const Route = createFileRoute('/login')({
     if (auth.authenticated) {
       throw redirect({ to: search.redirect || '/' })
     }
-    return { demoPassword: auth.demoPassword }
+    return { googleEnabled: auth.googleEnabled }
   },
   component: LoginPage,
 })
 
 function LoginPage() {
-  const router = useRouter()
   const search = Route.useSearch()
-  const { demoPassword } = Route.useRouteContext()
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
+  const { googleEnabled } = Route.useRouteContext()
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function onGoogleLogin() {
     setError(null)
     setLoading(true)
-
     try {
-      await login({ data: { password } })
-      await router.invalidate()
-      await router.navigate({ to: search.redirect || '/' })
+      const { url } = await getGoogleLoginUrl({ data: { redirectTo: search.redirect } })
+      window.location.href = url
     } catch (submitError) {
       setError(
         submitError instanceof Error && submitError.message
           ? submitError.message
-          : 'Não foi possível entrar. Tente novamente.',
+          : 'Não foi possível iniciar o login com Google.',
       )
-    } finally {
       setLoading(false)
     }
   }
 
-  const devPassword = demoPassword
-
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 sm:py-16">
-      <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-[radial-gradient(circle,rgba(79,184,178,0.35),transparent_68%)]" />
-      <div className="pointer-events-none absolute -bottom-40 -right-24 h-[28rem] w-[28rem] rounded-full bg-[radial-gradient(circle,rgba(47,106,74,0.22),transparent_68%)]" />
+    <main className="min-h-screen bg-[var(--page-bg)] px-4 py-6 text-[var(--sea-ink)] sm:py-10">
+      <div className="mx-auto max-w-6xl">
+        <div className="mb-4 flex justify-end sm:mb-6">
+          <ThemeToggle />
+        </div>
 
-      <div className="relative grid w-full max-w-5xl gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
-        <section className="hidden lg:block">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3.5 py-1.5 text-xs font-bold tracking-wide text-[var(--kicker)]">
-            <GiftIcon size={15} />
-            AMIGO SECRETO
-          </div>
-          <h1 className="display-title max-w-lg text-5xl font-bold leading-[1.02] tracking-tight text-[var(--sea-ink)]">
-            Sorteio justo, mensagens no WhatsApp e zero dor de cabeça.
-          </h1>
-          <p className="mt-5 max-w-md text-base text-[var(--sea-ink-soft)]">
-            Cadastre as famílias, defina quem pode tirar quem e deixe o sorteio
-            inteligente cuidar do resto. Cada pessoa recebe apenas o próprio
-            resultado.
-          </p>
-
-          <ul className="mt-8 space-y-3">
-            {[
-              {
-                icon: <SparklesIcon size={17} />,
-                text: 'Sorteio com restrições por família e sem ciclos de duas pessoas.',
-              },
-              {
-                icon: <WhatsAppIcon size={17} />,
-                text: 'Envio individual pelo WhatsApp, com histórico e reenvio.',
-              },
-              {
-                icon: <ShieldIcon size={17} />,
-                text: 'Resultados criptografados e painel protegido por senha.',
-              },
-            ].map((item) => (
-              <li
-                key={item.text}
-                className="flex items-start gap-3 text-sm text-[var(--sea-ink-soft)]"
-              >
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[var(--chip-line)] bg-[var(--accent-soft)] text-[var(--lagoon-deep)]">
-                  {item.icon}
-                </span>
-                {item.text}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <Card className="rise-in p-6 sm:p-8">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="island-kicker">Painel do organizador</p>
-              <h2 className="display-title mt-2 text-3xl font-bold text-[var(--sea-ink)]">
-                Entrar
-              </h2>
-              <p className="mt-1 text-sm text-[var(--sea-ink-soft)]">
-                Acesso restrito a quem organiza o amigo secreto.
-              </p>
-            </div>
-            <ThemeToggle />
-          </div>
-
-          <form className="mt-7 space-y-4" onSubmit={onSubmit}>
-            <Field label="Senha do organizador" htmlFor="admin-password">
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--sea-ink-soft)]">
-                  <LockIcon size={17} />
-                </span>
-                <Input
-                  id="admin-password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  className="pl-10 pr-11"
-                  placeholder="Digite a senha"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  required
-                  autoFocus
-                />
-                <button
-                  type="button"
-                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[var(--sea-ink-soft)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--sea-ink)]"
-                  onClick={() => setShowPassword((current) => !current)}
-                >
-                  {showPassword ? (
-                    <EyeOffIcon size={17} />
-                  ) : (
-                    <EyeIcon size={17} />
-                  )}
-                </button>
+        <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-stretch">
+          <Card className="relative overflow-hidden p-6 sm:p-10">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,rgba(79,184,178,0.22),transparent_34%),radial-gradient(circle_at_82%_24%,rgba(247,201,72,0.18),transparent_28%),linear-gradient(180deg,rgba(255,255,255,0.5),transparent)]" />
+            <div className="relative">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--chip-line)] bg-[var(--surface-strong)] px-3 py-2 text-sm font-semibold text-[var(--lagoon-deep)] shadow-[0_8px_20px_rgba(30,90,72,0.08)]">
+                <GiftIcon size={16} className="text-[var(--terracotta)]" />
+                Amigo Secreto da Família
               </div>
-            </Field>
+
+              <h1 className="mt-6 max-w-xl font-[var(--font-display)] text-4xl leading-[1.05] font-bold tracking-tight text-[var(--sea-ink)] sm:text-5xl">
+                Organize o sorteio sem{' '}
+                <span className="text-[var(--lagoon-deep)]">dor de cabeça</span>.
+              </h1>
+
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-[var(--sea-ink-soft)] sm:text-lg">
+                Entre com sua conta Google para criar seus eventos, cadastrar famílias,
+                fazer o sorteio e enviar os resultados pelo WhatsApp.
+              </p>
+
+              <div className="mt-8 grid gap-3 sm:grid-cols-2">
+                <Feature
+                  icon={<ShieldIcon size={18} />}
+                  title="Sorteio protegido"
+                  text="Restrições por família, sem auto-sorteio e sem ciclos de duas pessoas."
+                />
+                <Feature
+                  icon={<WhatsAppIcon size={18} />}
+                  title="Envio pelo WhatsApp"
+                  text="Cada participante recebe o próprio resultado, com link secreto no modo manual."
+                />
+                <Feature
+                  icon={<SparklesIcon size={18} />}
+                  title="Rápido de montar"
+                  text="Copie famílias de eventos anteriores e refaça o sorteio quando precisar."
+                />
+                <Feature
+                  icon={<GiftIcon size={18} />}
+                  title="Seus eventos"
+                  text="Cada conta possui apenas os próprios eventos e participantes."
+                />
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-6 sm:p-8">
+            <p className="text-xs font-bold tracking-[0.18em] text-[var(--kicker)] uppercase">
+              Acesso
+            </p>
+            <h2 className="mt-2 font-[var(--font-display)] text-2xl font-bold text-[var(--sea-ink)]">
+              Entrar
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--sea-ink-soft)]">
+              Use sua conta Google para acessar seu painel.
+            </p>
 
             {error ? (
-              <Alert tone="danger" title="Não foi possível entrar">
+              <Alert tone="danger" className="mt-5">
                 {error}
               </Alert>
             ) : null}
 
-            {devPassword ? (
-              <Alert tone="info" title="Ambiente de desenvolvimento">
-                A senha padrão é{' '}
-                <code className="font-bold">{devPassword}</code>. Defina{' '}
-                <code>ADMIN_PASSWORD</code> no ambiente para alterá-la.
+            {!googleEnabled ? (
+              <Alert tone="warning" className="mt-5">
+                Login com Google não configurado. Defina <code>GOOGLE_CLIENT_ID</code> e{' '}
+                <code>GOOGLE_CLIENT_SECRET</code> no ambiente.
               </Alert>
             ) : null}
 
-            <Button
-              type="submit"
-              size="lg"
-              className="w-full"
-              loading={loading}
-              leftIcon={!loading ? <KeyIcon size={18} /> : undefined}
-            >
-              Entrar no painel
-            </Button>
-          </form>
+            <div className="mt-6 space-y-4">
+              <Button
+                type="button"
+                onClick={onGoogleLogin}
+                loading={loading}
+                disabled={!googleEnabled}
+                className="w-full"
+                size="lg"
+              >
+                <GoogleIcon />
+                Entrar com Google
+              </Button>
 
-          <p className="mt-6 flex items-start gap-2 border-t border-[var(--line)] pt-5 text-xs text-[var(--sea-ink-soft)]">
-            <AlertCircleIcon size={15} className="mt-0.5 shrink-0" />
-            Nenhum participante tem acesso a este painel. Os resultados são
-            enviados somente para o WhatsApp de cada pessoa.
-          </p>
-        </Card>
+              <p className="text-xs leading-relaxed text-[var(--sea-ink-soft)]">
+                Ao entrar, sua conta será criada automaticamente no primeiro acesso.
+              </p>
+            </div>
+          </Card>
+        </div>
       </div>
     </main>
   )
 }
+
+function Feature({
+  icon,
+  title,
+  text,
+}: {
+  icon: React.ReactNode
+  title: string
+  text: string
+}) {
+  return (
+    <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-4">
+      <div className="flex items-center gap-2 text-[var(--lagoon-deep)]">
+        <span className="grid h-8 w-8 place-items-center rounded-xl bg-[var(--accent-soft)]">
+          {icon}
+        </span>
+        <p className="text-sm font-semibold text-[var(--sea-ink)]">{title}</p>
+      </div>
+      <p className="mt-2 text-sm leading-relaxed text-[var(--sea-ink-soft)]">{text}</p>
+    </div>
+  )
+}
+
+function GoogleIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M21.8 12.23c0-.68-.06-1.36-.18-2.02H12v3.83h5.5a4.7 4.7 0 0 1-2.04 3.08v2.56h3.3c1.93-1.78 3.04-4.41 3.04-7.45Z"/>
+      <path fill="#34A853" d="M12 22c2.75 0 5.06-.91 6.75-2.47l-3.3-2.56c-.92.62-2.1.98-3.45.98-2.65 0-4.9-1.79-5.7-4.2H2.89v2.64A9.997 9.997 0 0 0 12 22Z"/>
+      <path fill="#FBBC05" d="M6.3 13.75A6 6 0 0 1 5.99 12c0-.61.11-1.2.31-1.75V7.61H2.89A10 10 0 0 0 2 12c0 1.61.39 3.14 1.08 4.39l3.22-2.64Z"/>
+      <path fill="#EA4335" d="M12 5.96c1.5 0 2.85.52 3.91 1.53l2.93-2.93C16.96 2.9 14.65 2 12 2A9.997 9.997 0 0 0 2.89 7.61l3.41 2.64c.8-2.41 3.05-4.29 5.7-4.29Z"/>
+    </svg>
+  )
+}
+

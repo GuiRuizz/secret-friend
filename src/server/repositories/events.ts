@@ -2,6 +2,7 @@ import { exec, newId, nowIso, queryAll, queryOne } from '../db'
 
 export interface EventRecord {
   id: string
+  ownerUserId: string | null
   name: string
   description: string
   eventDate: string | null
@@ -12,6 +13,7 @@ export interface EventRecord {
 
 interface EventRow {
   id: string
+  owner_user_id: string | null
   name: string
   description: string
   event_date: string | null
@@ -23,6 +25,7 @@ interface EventRow {
 function mapEvent(row: EventRow): EventRecord {
   return {
     id: row.id,
+    ownerUserId: row.owner_user_id ?? null,
     name: row.name,
     description: row.description,
     eventDate: row.event_date,
@@ -35,20 +38,28 @@ function mapEvent(row: EventRow): EventRecord {
   }
 }
 
-export async function listEventRecords(): Promise<Array<EventRecord>> {
+export async function listEventRecords(ownerUserId: string): Promise<Array<EventRecord>> {
   const rows = await queryAll<EventRow>(
     `SELECT * FROM events
+     WHERE owner_user_id = ?
      ORDER BY COALESCE(event_date, created_at) DESC, created_at DESC`,
+    [ownerUserId],
   )
   return rows.map(mapEvent)
 }
 
-export async function getEventRecord(id: string): Promise<EventRecord | null> {
-  const row = await queryOne<EventRow>('SELECT * FROM events WHERE id = ?', [id])
+export async function getEventRecord(
+  id: string,
+  ownerUserId?: string,
+): Promise<EventRecord | null> {
+  const row = ownerUserId
+    ? await queryOne<EventRow>('SELECT * FROM events WHERE id = ? AND owner_user_id = ?', [id, ownerUserId])
+    : await queryOne<EventRow>('SELECT * FROM events WHERE id = ?', [id])
   return row ? mapEvent(row) : null
 }
 
 export interface CreateEventInput {
+  ownerUserId: string
   name: string
   description: string
   eventDate: string | null
@@ -63,10 +74,11 @@ export async function createEventRecord(
 
   await exec(
     `INSERT INTO events
-     (id, name, description, event_date, suggested_gift_cents, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+     (id, owner_user_id, name, description, event_date, suggested_gift_cents, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
+      input.ownerUserId,
       input.name,
       input.description,
       input.eventDate,
@@ -76,12 +88,13 @@ export async function createEventRecord(
     ],
   )
 
-  return (await getEventRecord(id))!
+  return (await getEventRecord(id, input.ownerUserId))!
 }
 
 export async function updateEventRecord(
   id: string,
-  input: CreateEventInput,
+  ownerUserId: string,
+  input: Omit<CreateEventInput, 'ownerUserId'>,
 ): Promise<EventRecord> {
   await exec(
     `UPDATE events SET
@@ -90,7 +103,7 @@ export async function updateEventRecord(
        event_date = ?,
        suggested_gift_cents = ?,
        updated_at = ?
-     WHERE id = ?`,
+     WHERE id = ? AND owner_user_id = ?`,
     [
       input.name,
       input.description,
@@ -98,12 +111,13 @@ export async function updateEventRecord(
       input.suggestedGiftCents,
       nowIso(),
       id,
+      ownerUserId,
     ],
   )
 
-  return (await getEventRecord(id))!
+  return (await getEventRecord(id, ownerUserId))!
 }
 
-export async function deleteEventRecord(id: string): Promise<void> {
-  await exec('DELETE FROM events WHERE id = ?', [id])
+export async function deleteEventRecord(id: string, ownerUserId: string): Promise<void> {
+  await exec('DELETE FROM events WHERE id = ? AND owner_user_id = ?', [id, ownerUserId])
 }

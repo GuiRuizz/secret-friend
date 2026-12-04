@@ -1,5 +1,5 @@
 import { normalizePhone } from '#/lib/phone'
-import { assertAdmin } from '../auth'
+import { requireUser } from '../auth'
 import { getDrawRecordByEvent } from '../repositories/draws'
 import {
   createEventRecord,
@@ -30,8 +30,8 @@ function isUniqueError(error: unknown): boolean {
   return error instanceof Error && /UNIQUE constraint failed/i.test(error.message)
 }
 
-async function assertEventExists(eventId: string) {
-  const event = await getEventRecord(eventId)
+async function assertOwnedEvent(eventId: string, ownerUserId: string) {
+  const event = await getEventRecord(eventId, ownerUserId)
   if (!event) throw new Error('Evento não encontrado.')
   return event
 }
@@ -55,20 +55,21 @@ export interface EventInput {
 }
 
 export async function handleListEvents() {
-  assertAdmin()
-  return listEventSummaries()
+  const user = await requireUser()
+  return listEventSummaries(user.id)
 }
 
 export async function handleGetEventWorkspace(eventId: string) {
-  assertAdmin()
-  const workspace = await getEventWorkspace(eventId)
+  const user = await requireUser()
+  const workspace = await getEventWorkspace(eventId, user.id)
   if (!workspace) throw new Error('Evento não encontrado.')
   return workspace
 }
 
 export async function handleCreateEvent(input: EventInput) {
-  assertAdmin()
+  const user = await requireUser()
   const created = await createEventRecord({
+    ownerUserId: user.id,
     name: input.name.trim(),
     description: input.description.trim(),
     eventDate: input.eventDate,
@@ -77,29 +78,32 @@ export async function handleCreateEvent(input: EventInput) {
 
   const sourceEventId = input.copyFamiliesFromEventId?.trim()
   if (sourceEventId) {
-    const sourceFamilies = await listFamilyRecords(sourceEventId)
-    const familyIdBySourceId = new Map<string, string>()
+    const source = await getEventRecord(sourceEventId, user.id)
+    if (source) {
+      const sourceFamilies = await listFamilyRecords(source.id)
+      const familyIdBySourceId = new Map<string, string>()
 
-    for (const family of sourceFamilies) {
-      const createdFamily = await createFamilyRecord({
-        eventId: created.id,
-        name: family.name,
-        allowSameFamily: family.allowSameFamily,
-      })
-      familyIdBySourceId.set(family.id, createdFamily.id)
-    }
-
-    if (input.copyParticipants) {
-      const sourceParticipants = await listParticipantRecords(sourceEventId)
-      for (const participant of sourceParticipants) {
-        const newFamilyId = familyIdBySourceId.get(participant.familyId)
-        if (!newFamilyId) continue
-        await createParticipantRecord({
+      for (const family of sourceFamilies) {
+        const createdFamily = await createFamilyRecord({
           eventId: created.id,
-          familyId: newFamilyId,
-          name: participant.name,
-          phone: participant.phone,
+          name: family.name,
+          allowSameFamily: family.allowSameFamily,
         })
+        familyIdBySourceId.set(family.id, createdFamily.id)
+      }
+
+      if (input.copyParticipants) {
+        const sourceParticipants = await listParticipantRecords(source.id)
+        for (const participant of sourceParticipants) {
+          const newFamilyId = familyIdBySourceId.get(participant.familyId)
+          if (!newFamilyId) continue
+          await createParticipantRecord({
+            eventId: created.id,
+            familyId: newFamilyId,
+            name: participant.name,
+            phone: participant.phone,
+          })
+        }
       }
     }
   }
@@ -108,14 +112,14 @@ export async function handleCreateEvent(input: EventInput) {
 }
 
 export async function handleListFamilyTemplates() {
-  assertAdmin()
-  return listFamilyTemplateGroups()
+  const user = await requireUser()
+  return listFamilyTemplateGroups(user.id)
 }
 
 export async function handleUpdateEvent(eventId: string, input: EventInput) {
-  assertAdmin()
-  await assertEventExists(eventId)
-  const event = await updateEventRecord(eventId, {
+  const user = await requireUser()
+  await assertOwnedEvent(eventId, user.id)
+  const event = await updateEventRecord(eventId, user.id, {
     name: input.name.trim(),
     description: input.description.trim(),
     eventDate: input.eventDate,
@@ -125,9 +129,9 @@ export async function handleUpdateEvent(eventId: string, input: EventInput) {
 }
 
 export async function handleDeleteEvent(eventId: string) {
-  assertAdmin()
-  await assertEventExists(eventId)
-  await deleteEventRecord(eventId)
+  const user = await requireUser()
+  await assertOwnedEvent(eventId, user.id)
+  await deleteEventRecord(eventId, user.id)
   return { ok: true as const }
 }
 
@@ -137,14 +141,14 @@ export interface FamilyInput {
 }
 
 export async function handleListFamilies(eventId: string) {
-  assertAdmin()
-  await assertEventExists(eventId)
+  const user = await requireUser()
+  await assertOwnedEvent(eventId, user.id)
   return (await listFamilyRecords(eventId)).map(toFamilyDto)
 }
 
 export async function handleCreateFamily(eventId: string, input: FamilyInput) {
-  assertAdmin()
-  await assertEventExists(eventId)
+  const user = await requireUser()
+  await assertOwnedEvent(eventId, user.id)
   await assertNoDraw(eventId)
 
   try {
@@ -167,8 +171,8 @@ export async function handleUpdateFamily(
   familyId: string,
   input: FamilyInput,
 ) {
-  assertAdmin()
-  await assertEventExists(eventId)
+  const user = await requireUser()
+  await assertOwnedEvent(eventId, user.id)
   await assertNoDraw(eventId)
 
   const family = await getFamilyRecord(familyId)
@@ -191,8 +195,8 @@ export async function handleUpdateFamily(
 }
 
 export async function handleDeleteFamily(eventId: string, familyId: string) {
-  assertAdmin()
-  await assertEventExists(eventId)
+  const user = await requireUser()
+  await assertOwnedEvent(eventId, user.id)
   await assertNoDraw(eventId)
 
   const family = await getFamilyRecord(familyId)
@@ -224,8 +228,8 @@ async function assertFamilyFromEvent(eventId: string, familyId: string) {
 }
 
 export async function handleListParticipants(eventId: string) {
-  assertAdmin()
-  await assertEventExists(eventId)
+  const user = await requireUser()
+  await assertOwnedEvent(eventId, user.id)
   return (await listParticipantRecords(eventId)).map(toParticipantDto)
 }
 
@@ -233,8 +237,8 @@ export async function handleCreateParticipant(
   eventId: string,
   input: ParticipantInput,
 ) {
-  assertAdmin()
-  await assertEventExists(eventId)
+  const user = await requireUser()
+  await assertOwnedEvent(eventId, user.id)
   await assertNoDraw(eventId)
   await assertFamilyFromEvent(eventId, input.familyId)
 
@@ -253,8 +257,8 @@ export async function handleUpdateParticipant(
   participantId: string,
   input: ParticipantInput,
 ) {
-  assertAdmin()
-  await assertEventExists(eventId)
+  const user = await requireUser()
+  await assertOwnedEvent(eventId, user.id)
   await assertNoDraw(eventId)
   await assertFamilyFromEvent(eventId, input.familyId)
 
@@ -276,8 +280,8 @@ export async function handleDeleteParticipant(
   eventId: string,
   participantId: string,
 ) {
-  assertAdmin()
-  await assertEventExists(eventId)
+  const user = await requireUser()
+  await assertOwnedEvent(eventId, user.id)
   await assertNoDraw(eventId)
 
   const participant = await getParticipantRecord(participantId)
@@ -290,6 +294,6 @@ export async function handleDeleteParticipant(
 }
 
 export async function handleSeedDemoEvent() {
-  assertAdmin()
-  return createDemoEvent()
+  const user = await requireUser()
+  return createDemoEvent(user.id)
 }

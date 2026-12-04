@@ -257,7 +257,7 @@ export function EventFormModal({
                         tone="neutral"
                       >
                         {family.name}
-                        {!family.allowSameFamily ? ' � sem sorteio interno' : ''}
+                        {!family.allowSameFamily ? ' É sem sorteio interno' : ''}
                       </Badge>
                     ))}
                 </div>

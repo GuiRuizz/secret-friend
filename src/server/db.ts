@@ -92,6 +92,45 @@ CREATE TABLE IF NOT EXISTS app_settings (
   value TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  avatar_url TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_accounts (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider TEXT NOT NULL,
+  provider_account_id TEXT NOT NULL,
+  email TEXT,
+  created_at TEXT NOT NULL,
+  UNIQUE(provider, provider_account_id)
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS oauth_states (
+  state TEXT PRIMARY KEY,
+  code_verifier TEXT NOT NULL,
+  redirect_to TEXT,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_accounts_user ON user_accounts(user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
 `
 
 let singleton: Client | null = null
@@ -198,11 +237,23 @@ async function migrateMessagesPublicToken(db: Client): Promise<void> {
   }
 }
 
+async function migrateEventsOwner(db: Client): Promise<void> {
+  const columns = await db.execute("PRAGMA table_info('events')")
+  const hasOwner = columns.rows.some(
+    (column) => (column as { name?: string }).name === 'owner_user_id',
+  )
+  if (!hasOwner) {
+    await db.execute('ALTER TABLE events ADD COLUMN owner_user_id TEXT REFERENCES users(id)')
+  }
+  await db.execute('CREATE INDEX IF NOT EXISTS idx_events_owner ON events(owner_user_id)')
+}
+
 async function initDatabase(db: Client): Promise<void> {
   await db.execute('PRAGMA foreign_keys = ON')
   await db.executeMultiple(SCHEMA)
   await migrateParticipantsPhoneUnique(db)
   await migrateMessagesPublicToken(db)
+  await migrateEventsOwner(db)
 }
 
 export async function getDb(): Promise<Client> {

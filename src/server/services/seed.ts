@@ -9,27 +9,28 @@ interface DemoFamily {
   participants: Array<{ name: string; phone: string }>
 }
 
-export async function createDemoEvent(): Promise<{ eventId: string }> {
+export async function createDemoEvent(ownerUserId: string): Promise<{ eventId: string }> {
   const event = await createEventRecord({
+    ownerUserId,
     name: 'Amigo Secreto 2026',
     description:
-      'Evento de exemplo com tr�s fam�lias e nove participantes. Personalize ou exclua quando quiser.',
+      'Evento de exemplo com três famílias e nove participantes. Personalize ou exclua quando quiser.',
     eventDate: `${new Date().getFullYear() + 1}-12-20`,
     suggestedGiftCents: 15000,
   })
 
   const families: Array<DemoFamily> = [
     {
-      name: 'Fam�lia Silva',
+      name: 'Família Silva',
       allowSameFamily: true,
       participants: [
-        { name: 'Jo�o Silva', phone: '11999990001' },
+        { name: 'João Silva', phone: '11999990001' },
         { name: 'Maria Silva', phone: '11999990002' },
         { name: 'Pedro Silva', phone: '11999990003' },
       ],
     },
     {
-      name: 'Fam�lia Santos',
+      name: 'Família Santos',
       allowSameFamily: false,
       participants: [
         { name: 'Carlos Santos', phone: '11999990004' },
@@ -38,7 +39,7 @@ export async function createDemoEvent(): Promise<{ eventId: string }> {
       ],
     },
     {
-      name: 'Fam�lia Oliveira',
+      name: 'Família Oliveira',
       allowSameFamily: true,
       participants: [
         { name: 'Roberto Oliveira', phone: '11999990007' },

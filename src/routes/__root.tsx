@@ -31,12 +31,12 @@ export const Route = createRootRoute({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'Amigo Secreto - sorteio sem dor de cabe�a',
+        title: 'Amigo Secreto - sorteio sem dor de cabeça',
       },
       {
         name: 'description',
         content:
-          'Organize o amigo secreto da fam�lia: cadastre participantes, defina restri��es e envie o resultado pelo WhatsApp.',
+          'Organize o amigo secreto da família: cadastre participantes, defina restrições e envie o resultado pelo WhatsApp.',
       },
       { name: 'theme-color', content: '#e7f3ec' },
     ],

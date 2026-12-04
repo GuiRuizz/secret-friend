@@ -19,10 +19,10 @@ import { getEventRecord } from '../repositories/events'
 import { listParticipantRecords } from '../repositories/participants'
 import { getWhatsAppProviderInfo } from '../whatsapp'
 
-export async function executeDraw(eventId: string): Promise<ExecuteDrawResult> {
-  const event = await getEventRecord(eventId)
+export async function executeDraw(eventId: string, ownerUserId: string): Promise<ExecuteDrawResult> {
+  const event = await getEventRecord(eventId, ownerUserId)
   if (!event) {
-    throw new Error('Evento n�o encontrado.')
+    throw new Error('Evento não encontrado.')
   }
 
   const existing = await getDrawRecordByEvent(eventId)
@@ -30,7 +30,7 @@ export async function executeDraw(eventId: string): Promise<ExecuteDrawResult> {
     return {
       ok: false,
       message:
-        'Este evento j� possui um sorteio. Refa�a o sorteio para gerar uma nova combina��o.',
+        'Este evento já possui um sorteio. Refaça o sorteio para gerar uma nova combinação.',
       issues: [],
     }
   }
@@ -50,7 +50,7 @@ export async function executeDraw(eventId: string): Promise<ExecuteDrawResult> {
       ok: false,
       message:
         validation.issues[0]?.message ??
-        'As regras atuais n�o permitem um sorteio v�lido.',
+        'As regras atuais não permitem um sorteio válido.',
       issues: validation.issues,
     }
   }
@@ -91,7 +91,7 @@ export async function executeDraw(eventId: string): Promise<ExecuteDrawResult> {
     for (const assignment of solution.assignments) {
       const giver = byId.get(assignment.giverId)
       if (!giver) {
-        throw new Error('Participante do sorteio n�o encontrado.')
+        throw new Error('Participante do sorteio não encontrado.')
       }
 
       const assignmentId = newId()
@@ -152,10 +152,14 @@ export async function executeDraw(eventId: string): Promise<ExecuteDrawResult> {
   }
 }
 
-export async function revealDraw(eventId: string): Promise<DrawRevealDto> {
+export async function revealDraw(eventId: string, ownerUserId: string): Promise<DrawRevealDto> {
+  const event = await getEventRecord(eventId, ownerUserId)
+  if (!event) {
+    throw new Error('Evento não encontrado.')
+  }
   const draw = await getDrawRecordByEvent(eventId)
   if (!draw) {
-    throw new Error('Este evento ainda n�o possui um sorteio.')
+    throw new Error('Este evento ainda não possui um sorteio.')
   }
 
   const participants = await listParticipantRecords(eventId)
@@ -197,7 +201,11 @@ export async function revealDraw(eventId: string): Promise<DrawRevealDto> {
   }
 }
 
-export async function resetDraw(eventId: string): Promise<{ ok: true }> {
+export async function resetDraw(eventId: string, ownerUserId: string): Promise<{ ok: true }> {
+  const event = await getEventRecord(eventId, ownerUserId)
+  if (!event) {
+    throw new Error('Evento não encontrado.')
+  }
   const draw = await getDrawRecordByEvent(eventId)
   if (!draw) return { ok: true }
 

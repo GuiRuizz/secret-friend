@@ -18,8 +18,8 @@ import { getMessageStats, listMessageRecords } from '../repositories/messages'
 import { listParticipantRecords } from '../repositories/participants'
 import { getWhatsAppProviderInfo } from '../whatsapp'
 
-export async function listEventSummaries(): Promise<Array<EventListItemDto>> {
-  const events = await listEventRecords()
+export async function listEventSummaries(ownerUserId: string): Promise<Array<EventListItemDto>> {
+  const events = await listEventRecords(ownerUserId)
   const items: Array<EventListItemDto> = []
   for (const event of events) {
     const families = await listFamilyRecords(event.id)
@@ -42,13 +42,14 @@ export async function listEventSummaries(): Promise<Array<EventListItemDto>> {
 
 export async function getEventWorkspace(
   eventId: string,
+  ownerUserId: string,
 ): Promise<EventWorkspaceDto | null> {
-  const event = await getEventRecord(eventId)
+  const event = await getEventRecord(eventId, ownerUserId)
   if (!event) return null
 
   const families = await listFamilyRecords(eventId)
   const participants = await listParticipantRecords(eventId)
-  const draw = await getDrawRecordByEvent(eventId)
+  const draw = await getDrawRecordByEvent(event.id)
   const messages = draw ? await listMessageRecords(draw.id) : []
   const messageStats = await getMessageStats(draw?.id ?? null)
 

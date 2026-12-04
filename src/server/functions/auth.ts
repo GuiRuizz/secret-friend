@@ -1,22 +1,50 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 
-export const getAuthInfo = createServerFn({ method: 'GET' }).handler(
-  async () => {
-    const { getAuthInfo: getInfo } = await import('#/server/auth')
-    return getInfo()
-  },
-)
+export const getAuthInfo = createServerFn({ method: 'GET' }).handler(async () => {
+  const { getAuthInfo: getInfo, cleanupAuthArtifacts } = await import('#/server/auth')
+  await cleanupAuthArtifacts().catch(() => {})
+  return getInfo()
+})
 
-export const login = createServerFn({ method: 'POST' })
+export const getGoogleLoginUrl = createServerFn({ method: 'POST' })
   .validator(
     z.object({
-      password: z.string().min(1, 'Informe a senha.'),
+      redirectTo: z
+        .string()
+        .optional()
+        .refine((value) => !value || (value.startsWith('/') && !value.startsWith('//')), {
+          message: 'Redirecionamento inválido.',
+        }),
     }),
   )
   .handler(async ({ data }) => {
-    const { handleLogin } = await import('#/server/auth')
-    return handleLogin(data.password)
+    const { createOAuthState, createPkceChallenge, getAppUrl, isGoogleAuthConfigured } =
+      await import('#/server/auth')
+
+    if (!isGoogleAuthConfigured()) {
+      throw new Error(
+        'Login com Google não configurado. Defina GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET.',
+      )
+    }
+
+    const { state, codeVerifier } = await createOAuthState(data.redirectTo ?? null)
+    const challenge = await createPkceChallenge(codeVerifier)
+    const appUrl = getAppUrl()
+    const callbackUrl = new URL('/auth/google/callback', appUrl)
+
+    const url = new URL('https://accounts.google.com/o/oauth2/v2/auth')
+    url.searchParams.set('client_id', process.env.GOOGLE_CLIENT_ID!.trim())
+    url.searchParams.set('redirect_uri', callbackUrl.toString())
+    url.searchParams.set('response_type', 'code')
+    url.searchParams.set('scope', 'openid email profile')
+    url.searchParams.set('state', state)
+    url.searchParams.set('code_challenge', challenge)
+    url.searchParams.set('code_challenge_method', 'S256')
+    url.searchParams.set('prompt', 'select_account')
+    url.searchParams.set('access_type', 'online')
+
+    return { url: url.toString() }
   })
 
 export const logout = createServerFn({ method: 'POST' }).handler(async () => {

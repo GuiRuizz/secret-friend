@@ -90,7 +90,7 @@ export interface FamilyTemplateGroup {
   families: Array<{ name: string; allowSameFamily: boolean }>
 }
 
-export async function listFamilyTemplateGroups(): Promise<
+export async function listFamilyTemplateGroups(ownerUserId: string): Promise<
   Array<FamilyTemplateGroup>
 > {
   const rows = await queryAll<{
@@ -102,7 +102,9 @@ export async function listFamilyTemplateGroups(): Promise<
     `SELECT f.event_id, e.name AS event_name, f.name, f.allow_same_family
      FROM families f
      JOIN events e ON e.id = f.event_id
+     WHERE e.owner_user_id = ?
      ORDER BY e.created_at DESC, f.name COLLATE NOCASE ASC`,
+    [ownerUserId],
   )
 
   const groups = new Map<string, FamilyTemplateGroup>()

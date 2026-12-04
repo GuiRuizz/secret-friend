@@ -1,4 +1,4 @@
-import { assertAdmin } from '../auth'
+import { requireUser } from '../auth'
 import {
   getManualSendData,
   getMessageHistory,
@@ -8,23 +8,23 @@ import {
 } from '../services/messaging'
 
 export async function handleSendMessage(messageId: string) {
-  assertAdmin()
-  return sendMessage(messageId)
+  const user = await requireUser()
+  return sendMessage(messageId, user.id)
 }
 
 export async function handleGetMessageHistory(eventId: string) {
-  assertAdmin()
-  return getMessageHistory(eventId)
+  const user = await requireUser()
+  return getMessageHistory(eventId, user.id)
 }
 
 export async function handleGetManualSendData(messageId: string) {
-  assertAdmin()
-  return getManualSendData(messageId)
+  const user = await requireUser()
+  return getManualSendData(messageId, user.id)
 }
 
 export async function handleMarkMessageSentManually(messageId: string) {
-  assertAdmin()
-  return markMessageSentManually(messageId)
+  const user = await requireUser()
+  return markMessageSentManually(messageId, user.id)
 }
 
 export async function handleGetPublicDrawResult(token: string) {

@@ -14,6 +14,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AdminIndexRouteImport } from './routes/_admin.index'
 import { Route as RTokenRouteImport } from './routes/r.$token'
 import { Route as AdminEventsEventIdRouteImport } from './routes/_admin.events.$eventId'
+import { Route as AuthGoogleCallbackRouteImport } from './routes/auth.google.callback'
 import { Route as AdminEventsEventIdIndexRouteImport } from './routes/_admin.events.$eventId.index'
 import { Route as AdminEventsEventIdDrawRouteImport } from './routes/_admin.events.$eventId.draw'
 import { Route as AdminEventsEventIdFamiliesRouteImport } from './routes/_admin.events.$eventId.families'
@@ -43,6 +44,11 @@ const AdminEventsEventIdRoute = AdminEventsEventIdRouteImport.update({
   id: '/events/$eventId',
   path: '/events/$eventId',
   getParentRoute: () => AdminRoute,
+} as any)
+const AuthGoogleCallbackRoute = AuthGoogleCallbackRouteImport.update({
+  id: '/auth/google/callback',
+  path: '/auth/google/callback',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AdminEventsEventIdIndexRoute = AdminEventsEventIdIndexRouteImport.update({
   id: '/',
@@ -77,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/r/$token': typeof RTokenRoute
   '/events/$eventId': typeof AdminEventsEventIdRouteWithChildren
+  '/auth/google/callback': typeof AuthGoogleCallbackRoute
   '/events/$eventId/draw': typeof AdminEventsEventIdDrawRoute
   '/events/$eventId/families': typeof AdminEventsEventIdFamiliesRoute
   '/events/$eventId/participants': typeof AdminEventsEventIdParticipantsRoute
@@ -87,6 +94,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/r/$token': typeof RTokenRoute
   '/': typeof AdminIndexRoute
+  '/auth/google/callback': typeof AuthGoogleCallbackRoute
   '/events/$eventId/draw': typeof AdminEventsEventIdDrawRoute
   '/events/$eventId/families': typeof AdminEventsEventIdFamiliesRoute
   '/events/$eventId/participants': typeof AdminEventsEventIdParticipantsRoute
@@ -100,6 +108,7 @@ export interface FileRoutesById {
   '/r/$token': typeof RTokenRoute
   '/_admin/': typeof AdminIndexRoute
   '/_admin/events/$eventId': typeof AdminEventsEventIdRouteWithChildren
+  '/auth/google/callback': typeof AuthGoogleCallbackRoute
   '/_admin/events/$eventId/draw': typeof AdminEventsEventIdDrawRoute
   '/_admin/events/$eventId/families': typeof AdminEventsEventIdFamiliesRoute
   '/_admin/events/$eventId/participants': typeof AdminEventsEventIdParticipantsRoute
@@ -113,6 +122,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/r/$token'
     | '/events/$eventId'
+    | '/auth/google/callback'
     | '/events/$eventId/draw'
     | '/events/$eventId/families'
     | '/events/$eventId/participants'
@@ -123,6 +133,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/r/$token'
     | '/'
+    | '/auth/google/callback'
     | '/events/$eventId/draw'
     | '/events/$eventId/families'
     | '/events/$eventId/participants'
@@ -135,6 +146,7 @@ export interface FileRouteTypes {
     | '/r/$token'
     | '/_admin/'
     | '/_admin/events/$eventId'
+    | '/auth/google/callback'
     | '/_admin/events/$eventId/draw'
     | '/_admin/events/$eventId/families'
     | '/_admin/events/$eventId/participants'
@@ -146,6 +158,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   LoginRoute: typeof LoginRoute
   RTokenRoute: typeof RTokenRoute
+  AuthGoogleCallbackRoute: typeof AuthGoogleCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -184,6 +197,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/events/$eventId'
       preLoaderRoute: typeof AdminEventsEventIdRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/auth/google/callback': {
+      id: '/auth/google/callback'
+      path: '/auth/google/callback'
+      fullPath: '/auth/google/callback'
+      preLoaderRoute: typeof AuthGoogleCallbackRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_admin/events/$eventId/': {
       id: '/_admin/events/$eventId/'
@@ -258,6 +278,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   LoginRoute: LoginRoute,
   RTokenRoute: RTokenRoute,
+  AuthGoogleCallbackRoute: AuthGoogleCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

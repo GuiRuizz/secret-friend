@@ -16,13 +16,22 @@ import { getWhatsAppProvider } from '../whatsapp'
 
 const STALE_SENDING_MS = 2 * 60 * 1000
 
+async function assertEventOwner(eventId: string, ownerUserId: string) {
+  const event = await getEventRecord(eventId, ownerUserId)
+  if (!event) throw new Error('Evento não encontrado.')
+  return event
+}
+
 export async function sendMessage(
   messageId: string,
+  ownerUserId: string,
 ): Promise<SendMessageResult> {
   const context = await getMessageContext(messageId)
   if (!context) {
     throw new Error('Mensagem não encontrada.')
   }
+
+  await assertEventOwner(context.eventId, ownerUserId)
 
   if (context.status === 'sent') {
     return {
@@ -118,7 +127,9 @@ export async function sendMessage(
 
 export async function getMessageHistory(
   eventId: string,
+  ownerUserId: string,
 ): Promise<Array<MessageHistoryItemDto>> {
+  await assertEventOwner(eventId, ownerUserId)
   return (await listMessageLogs(eventId)).map((log) => ({
     id: log.id,
     messageId: log.messageId,
@@ -137,13 +148,13 @@ export interface ManualSendData {
   suggestedGiftCents: number | null
 }
 
-export async function getManualSendData(messageId: string): Promise<ManualSendData> {
+export async function getManualSendData(messageId: string, ownerUserId: string): Promise<ManualSendData> {
   const context = await getMessageContext(messageId)
   if (!context) {
-    throw new Error('Mensagem n�o encontrada.')
+    throw new Error('Mensagem não encontrada.')
   }
 
-  const event = await getEventRecord(context.eventId)
+  const event = await assertEventOwner(context.eventId, ownerUserId)
 
   return {
     messageId,
@@ -186,11 +197,13 @@ export async function getPublicDrawResult(
 
 export async function markMessageSentManually(
   messageId: string,
+  ownerUserId: string,
 ): Promise<SendMessageResult> {
   const context = await getMessageContext(messageId)
   if (!context) {
     throw new Error('Mensagem não encontrada.')
   }
+  await assertEventOwner(context.eventId, ownerUserId)
 
   if (context.status === 'sent') {
     return {
