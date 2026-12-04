@@ -13,23 +13,23 @@ export async function createDemoEvent(): Promise<{ eventId: string }> {
   const event = await createEventRecord({
     name: 'Amigo Secreto 2026',
     description:
-      'Evento de exemplo com três famílias e nove participantes. Personalize ou exclua quando quiser.',
+      'Evento de exemplo com trï¿½s famï¿½lias e nove participantes. Personalize ou exclua quando quiser.',
     eventDate: `${new Date().getFullYear() + 1}-12-20`,
     suggestedGiftCents: 15000,
   })
 
   const families: Array<DemoFamily> = [
     {
-      name: 'Família Silva',
+      name: 'Famï¿½lia Silva',
       allowSameFamily: true,
       participants: [
-        { name: 'João Silva', phone: '11999990001' },
+        { name: 'Joï¿½o Silva', phone: '11999990001' },
         { name: 'Maria Silva', phone: '11999990002' },
         { name: 'Pedro Silva', phone: '11999990003' },
       ],
     },
     {
-      name: 'Família Santos',
+      name: 'Famï¿½lia Santos',
       allowSameFamily: false,
       participants: [
         { name: 'Carlos Santos', phone: '11999990004' },
@@ -38,7 +38,7 @@ export async function createDemoEvent(): Promise<{ eventId: string }> {
       ],
     },
     {
-      name: 'Família Oliveira',
+      name: 'Famï¿½lia Oliveira',
       allowSameFamily: true,
       participants: [
         { name: 'Roberto Oliveira', phone: '11999990007' },

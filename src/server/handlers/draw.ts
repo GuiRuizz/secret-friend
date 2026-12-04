@@ -9,7 +9,7 @@ export async function handleExecuteDraw(eventId: string) {
 export async function handleRevealDraw(eventId: string, confirm: boolean) {
   assertAdmin()
   if (!confirm) {
-    throw new Error('A visualização dos nomes precisa ser confirmada explicitamente.')
+    throw new Error('A visualizaï¿½ï¿½o dos nomes precisa ser confirmada explicitamente.')
   }
   return revealDraw(eventId)
 }
