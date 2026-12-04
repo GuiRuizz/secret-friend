@@ -130,7 +130,7 @@ function EventLayout() {
               <Link
                 to="/events/$eventId/send"
                 params={{ eventId: event.id }}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[var(--lagoon-deep)] px-3.5 text-sm font-semibold text-[var(--accent-ink)] no-underline shadow-[0_10px_24px_rgba(30,90,72,0.18)] transition hover:bg-[var(--accent-strong)]"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[var(--chip-line)] bg-[var(--accent-soft)] px-3.5 text-sm font-semibold text-[var(--lagoon-deep)] no-underline transition hover:bg-[var(--accent-strong)] hover:text-[var(--accent-ink)]"
               >
                 <SendIcon size={16} />
                 Enviar mensagens

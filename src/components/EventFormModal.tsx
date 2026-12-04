@@ -49,6 +49,7 @@ export function EventFormModal({
   )
   const [templates, setTemplates] = useState<Array<FamilyTemplateGroup>>([])
   const [copyFamiliesFromEventId, setCopyFamiliesFromEventId] = useState('')
+  const [copyParticipants, setCopyParticipants] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -56,6 +57,7 @@ export function EventFormModal({
     if (open) {
       setValues(initialState(event))
       setCopyFamiliesFromEventId('')
+      setCopyParticipants(false)
       setError(null)
     }
   }, [open, event])
@@ -95,7 +97,10 @@ export function EventFormModal({
         : null,
       ...(event
         ? {}
-        : { copyFamiliesFromEventId: copyFamiliesFromEventId || null }),
+        : {
+            copyFamiliesFromEventId: copyFamiliesFromEventId || null,
+            copyParticipants: Boolean(copyFamiliesFromEventId && copyParticipants),
+          }),
     }
 
     if (suggestedGift && input.suggestedGiftCents === null) {
@@ -240,20 +245,37 @@ export function EventFormModal({
               ))}
             </Select>
             {copyFamiliesFromEventId ? (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {templates
-                  .find(
-                    (template) => template.eventId === copyFamiliesFromEventId,
-                  )
-                  ?.families.map((family) => (
-                    <Badge
-                      key={`${copyFamiliesFromEventId}-${family.name}`}
-                      tone="neutral"
-                    >
-                      {family.name}
-                      {!family.allowSameFamily ? ' · sem sorteio interno' : ''}
-                    </Badge>
-                  ))}
+              <div className="mt-2 space-y-3">
+                <div className="flex flex-wrap gap-1.5">
+                  {templates
+                    .find(
+                      (template) => template.eventId === copyFamiliesFromEventId,
+                    )
+                    ?.families.map((family) => (
+                      <Badge
+                        key={`${copyFamiliesFromEventId}-${family.name}`}
+                        tone="neutral"
+                      >
+                        {family.name}
+                        {!family.allowSameFamily ? ' � sem sorteio interno' : ''}
+                      </Badge>
+                    ))}
+                </div>
+
+                <label className="flex items-start gap-3 rounded-xl border border-[var(--line)] bg-[var(--chip-bg)] px-3 py-3 text-sm text-[var(--sea-ink)]">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 rounded border-[var(--line)]"
+                    checked={copyParticipants}
+                    onChange={(changeEvent) => setCopyParticipants(changeEvent.target.checked)}
+                  />
+                  <span>
+                    <span className="block font-semibold">Copiar participantes também</span>
+                    <span className="block text-xs text-[var(--sea-ink-soft)]">
+                      Copia nome, família e WhatsApp dos participantes do evento selecionado.
+                    </span>
+                  </span>
+                </label>
               </div>
             ) : null}
           </Field>

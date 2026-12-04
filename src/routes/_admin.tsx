@@ -25,6 +25,7 @@ import {
 } from '#/components/icons'
 import { Badge, Button } from '#/components/ui'
 import ThemeToggle from '#/components/ThemeToggle'
+import ColorThemePicker from '#/components/ColorThemePicker'
 import { useToast } from '#/components/toast'
 
 export const Route = createFileRoute('/_admin')({
@@ -157,7 +158,10 @@ function AdminLayout() {
           Sessão protegida
         </div>
         <div className="flex items-center justify-between gap-2">
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <ColorThemePicker placement="up" />
+          </div>
           <Button
             variant="ghost"
             size="sm"
@@ -194,7 +198,8 @@ function AdminLayout() {
           <GiftIcon size={18} className="text-[var(--lagoon-deep)]" />
           <span className="truncate">Amigo Secreto</span>
         </Link>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-2">
+          <ColorThemePicker placement="down" />
           <ThemeToggle />
         </div>
       </header>

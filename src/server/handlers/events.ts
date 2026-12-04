@@ -51,6 +51,7 @@ export interface EventInput {
   eventDate: string | null
   suggestedGiftCents: number | null
   copyFamiliesFromEventId?: string | null
+  copyParticipants?: boolean
 }
 
 export async function handleListEvents() {
@@ -77,12 +78,29 @@ export async function handleCreateEvent(input: EventInput) {
   const sourceEventId = input.copyFamiliesFromEventId?.trim()
   if (sourceEventId) {
     const sourceFamilies = await listFamilyRecords(sourceEventId)
+    const familyIdBySourceId = new Map<string, string>()
+
     for (const family of sourceFamilies) {
-      await createFamilyRecord({
+      const createdFamily = await createFamilyRecord({
         eventId: created.id,
         name: family.name,
         allowSameFamily: family.allowSameFamily,
       })
+      familyIdBySourceId.set(family.id, createdFamily.id)
+    }
+
+    if (input.copyParticipants) {
+      const sourceParticipants = await listParticipantRecords(sourceEventId)
+      for (const participant of sourceParticipants) {
+        const newFamilyId = familyIdBySourceId.get(participant.familyId)
+        if (!newFamilyId) continue
+        await createParticipantRecord({
+          eventId: created.id,
+          familyId: newFamilyId,
+          name: participant.name,
+          phone: participant.phone,
+        })
+      }
     }
   }
 

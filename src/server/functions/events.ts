@@ -21,6 +21,8 @@ const eventInputSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Data inválida.')
     .nullable(),
   suggestedGiftCents: z.number().int().min(0).max(100_000_000).nullable(),
+  copyFamiliesFromEventId: z.string().min(1).nullable().optional(),
+  copyParticipants: z.boolean().optional(),
 })
 
 const familyInputSchema = z.object({

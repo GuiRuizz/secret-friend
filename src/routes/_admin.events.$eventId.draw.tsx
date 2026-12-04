@@ -130,8 +130,8 @@ function DrawPage() {
         title={draw ? 'Sorteio realizado' : 'Hora de sortear'}
         description={
           draw
-            ? 'O resultado estÃ¡ salvo e criptografado. As combinaÃ§Ãµes sÃ³ aparecem se vocÃª confirmar a revelaÃ§Ã£o.'
-            : 'O algoritmo encontra uma combinaÃ§Ã£o aleatÃ³ria que respeita todas as regras. Cada pessoa tira exatamente uma e Ã© sorteada exatamente uma vez.'
+            ? 'O resultado está salvo e criptografado. As combinações só aparecem se você confirmar a revelação.'
+            : 'O algoritmo encontra uma combinação aleatória que respeita todas as regras. Cada pessoa tira exatamente uma e é sorteada exatamente uma vez.'
         }
         actions={
           draw ? (
@@ -141,7 +141,7 @@ function DrawPage() {
                 onClick={() => setRevealConfirmOpen(true)}
                 leftIcon={<EyeIcon size={16} />}
               >
-                {revealed ? 'Revelar novamente' : 'Revelar combinaÃ§Ãµes'}
+                {revealed ? 'Revelar novamente' : 'Revelar combinações'}
               </Button>
               <Button
                 variant="danger"
@@ -164,7 +164,7 @@ function DrawPage() {
       />
 
       {!drawPreview.feasible ? (
-        <Alert tone="danger" title="A configuraÃ§Ã£o atual nÃ£o permite sortear">
+        <Alert tone="danger" title="A configuração atual não permite sortear">
           <ul className="list-disc space-y-1 pl-4">
             {drawPreview.issues.map((issue) => (
               <li key={issue.code + issue.message}>{issue.message}</li>
@@ -174,7 +174,7 @@ function DrawPage() {
       ) : null}
 
       {issues ? (
-        <Alert tone="danger" title="NÃ£o foi possÃ­vel concluir o sorteio">
+        <Alert tone="danger" title="Não foi possível concluir o sorteio">
           <ul className="list-disc space-y-1 pl-4">
             {issues.map((issue) => (
               <li key={issue.code + issue.message}>{issue.message}</li>
@@ -190,21 +190,21 @@ function DrawPage() {
           icon={<UsersIcon size={19} />}
         />
         <StatCard
-          label="FamÃ­lias"
+          label="Famílias"
           value={families.length}
-          hint={`${drawPreview.restrictedFamilyCount} com restriÃ§Ã£o`}
+          hint={`${drawPreview.restrictedFamilyCount} com restrição`}
           icon={<GiftIcon size={19} />}
           tone="info"
         />
         <StatCard
           label="Pares bloqueados"
           value={drawPreview.blockedPairCount}
-          hint="combinaÃ§Ãµes proibidas"
+          hint="combinações proibidas"
           icon={<LockIcon size={19} />}
           tone="warning"
         />
         <StatCard
-          label="OpÃ§Ãµes mÃ­nimas"
+          label="Opções mínimas"
           value={drawPreview.minOptions}
           hint="por participante"
           icon={<ShieldIcon size={19} />}
@@ -224,7 +224,7 @@ function DrawPage() {
                   O que o algoritmo garante
                 </h2>
                 <p className="mt-1 text-sm text-[var(--sea-ink-soft)]">
-                  Cada combinaÃ§Ã£o Ã© validada antes de ser salva.
+                  Cada combinação é validada antes de ser salva.
                 </p>
               </div>
             </div>
@@ -232,11 +232,11 @@ function DrawPage() {
             <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
               {[
                 'Cada pessoa tira exatamente uma pessoa.',
-                'Cada pessoa Ã© sorteada exatamente uma vez.',
-                'NinguÃ©m tira a si mesmo.',
-                'RestriÃ§Ãµes de famÃ­lia sÃ£o respeitadas.',
-                'Ciclos de duas pessoas sÃ£o proibidos.',
-                'Ciclos maiores sÃ£o permitidos e aleatÃ³rios.',
+                'Cada pessoa é sorteada exatamente uma vez.',
+                'Ninguém tira a si mesmo.',
+                'Restrições de família são respeitadas.',
+                'Ciclos de duas pessoas são proibidos.',
+                'Ciclos maiores são permitidos e aleatórios.',
               ].map((rule) => (
                 <li
                   key={rule}
@@ -336,12 +336,12 @@ function DrawPage() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold text-[var(--sea-ink)]">
-                    CombinaÃ§Ãµes protegidas
+                    Combinações protegidas
                   </p>
                   <p className="mt-0.5 text-xs leading-relaxed text-[var(--sea-ink-soft)]">
                     {revealed
-                      ? 'As combinaÃ§Ãµes abaixo ficam visÃ­veis apenas nesta sessÃ£o e nÃ£o sÃ£o salvas no navegador.'
-                      : 'Os nomes nÃ£o sÃ£o carregados automaticamente. Confirme a revelaÃ§Ã£o somente se precisar conferir o resultado.'}
+                      ? 'As combinações abaixo ficam visíveis apenas nesta sessão e não são salvas no navegador.'
+                      : 'Os nomes não são carregados automaticamente. Confirme a revelação somente se precisar conferir o resultado.'}
                   </p>
                 </div>
               </div>
@@ -389,7 +389,7 @@ function DrawPage() {
                   onClick={() => setRevealConfirmOpen(true)}
                   leftIcon={<EyeIcon size={16} />}
                 >
-                  Revelar combinaÃ§Ãµes
+                  Revelar combinações
                 </Button>
               )}
             </div>
@@ -431,13 +431,13 @@ function DrawPage() {
                 Antes de revelar
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-[var(--sea-ink-soft)]">
-                O organizador deve evitar olhar as combinaÃ§Ãµes durante o envio
-                para nÃ£o estragar a surpresa. Use a revelaÃ§Ã£o apenas para
-                conferÃªncia administrativa.
+                O organizador deve evitar olhar as combinações durante o envio
+                para não estragar a surpresa. Use a revelação apenas para
+                conferência administrativa.
               </p>
               <p className="mt-2 flex items-start gap-1.5 text-xs text-[var(--sea-ink-soft)]">
                 <AlertCircleIcon size={13} className="mt-0.5 shrink-0" />A
-                revelaÃ§Ã£o exige confirmaÃ§Ã£o explÃ­cita e nÃ£o altera o resultado.
+                revelação exige confirmação explícita e não altera o resultado.
               </p>
             </Card>
           </div>
@@ -448,7 +448,7 @@ function DrawPage() {
         <EmptyState
           icon={<UsersIcon size={26} />}
           title="Sem participantes para sortear"
-          description="Cadastre pelo menos 3 participantes em famÃ­lias antes de realizar o sorteio."
+          description="Cadastre pelo menos 3 participantes em famílias antes de realizar o sorteio."
         />
       ) : null}
 
@@ -457,7 +457,7 @@ function DrawPage() {
         onClose={() => setDrawConfirmOpen(false)}
         onConfirm={handleDraw}
         title="Realizar o sorteio agora?"
-        description="A combinaÃ§Ã£o serÃ¡ gerada e salva. Depois disso, famÃ­lias e participantes ficam bloqueados atÃ© vocÃª refazer o sorteio."
+        description="A combinação será gerada e salva. Depois disso, famílias e participantes ficam bloqueados até você refazer o sorteio."
         confirmLabel="Sortear"
         tone="primary"
         loading={drawLoading}
@@ -470,7 +470,7 @@ function DrawPage() {
             </strong>
           </p>
           <p className="flex justify-between gap-2">
-            <span>FamÃ­lias com restriÃ§Ã£o</span>
+            <span>Famílias com restrição</span>
             <strong className="text-[var(--sea-ink)]">
               {drawPreview.restrictedFamilyCount}
             </strong>
@@ -483,8 +483,8 @@ function DrawPage() {
           </p>
         </div>
         <p className="mt-3 text-xs text-[var(--sea-ink-soft)]">
-          VocÃª poderÃ¡ conferir o resultado depois, mediante confirmaÃ§Ã£o. O envio
-          pelo WhatsApp continua disponÃ­vel na aba Envio.
+          Você poderá conferir o resultado depois, mediante confirmação. O envio
+          pelo WhatsApp continua disponível na aba Envio.
         </p>
       </ConfirmDialog>
 
@@ -492,15 +492,15 @@ function DrawPage() {
         open={revealConfirmOpen}
         onClose={() => setRevealConfirmOpen(false)}
         onConfirm={handleReveal}
-        title="Revelar as combinaÃ§Ãµes?"
-        description="Os nomes dos pares sorteados serÃ£o exibidos nesta tela."
+        title="Revelar as combinações?"
+        description="Os nomes dos pares sorteados serão exibidos nesta tela."
         confirmLabel="Sim, revelar"
         tone="primary"
         loading={revealLoading}
       >
         <Alert tone="warning" title="Isso pode estragar a surpresa">
-          Use esta opÃ§Ã£o apenas para conferÃªncia administrativa. Durante o
-          envio, o ideal Ã© acompanhar somente os status das mensagens.
+          Use esta opção apenas para conferência administrativa. Durante o
+          envio, o ideal é acompanhar somente os status das mensagens.
         </Alert>
       </ConfirmDialog>
 
@@ -509,7 +509,7 @@ function DrawPage() {
         onClose={() => setResetConfirmOpen(false)}
         onConfirm={handleReset}
         title="Apagar este sorteio?"
-        description="O resultado atual serÃ¡ removido e um novo sorteio poderÃ¡ ser feito em seguida."
+        description="O resultado atual será removido e um novo sorteio poderá ser feito em seguida."
         confirmLabel="Apagar e refazer"
         tone="danger"
         loading={resetLoading}
