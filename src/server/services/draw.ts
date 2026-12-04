@@ -8,37 +8,34 @@ import {
 import { maskPhone } from '#/lib/phone'
 import type { DrawRevealDto, ExecuteDrawResult } from '#/lib/types'
 import { decryptSecret, encryptSecret, hashSecret } from '../crypto'
-import { withTransaction } from '../db'
+import { getDb, newId, nowIso, txExec } from '../db'
 import { toDrawSummaryDto } from '../dto'
 import {
   deleteDrawByEvent,
   getDrawRecordByEvent,
-  insertAssignmentRecord,
-  insertDrawRecord,
   listAssignmentRecords,
 } from '../repositories/draws'
 import { getEventRecord } from '../repositories/events'
-import { insertMessageRecord } from '../repositories/messages'
 import { listParticipantRecords } from '../repositories/participants'
 import { getWhatsAppProviderInfo } from '../whatsapp'
 
-export function executeDraw(eventId: string): ExecuteDrawResult {
-  const event = getEventRecord(eventId)
+export async function executeDraw(eventId: string): Promise<ExecuteDrawResult> {
+  const event = await getEventRecord(eventId)
   if (!event) {
-    throw new Error('Evento não encontrado.')
+    throw new Error('Evento n�o encontrado.')
   }
 
-  const existing = getDrawRecordByEvent(eventId)
+  const existing = await getDrawRecordByEvent(eventId)
   if (existing) {
     return {
       ok: false,
       message:
-        'Este evento já possui um sorteio. Refaça o sorteio para gerar uma nova combinação.',
+        'Este evento j� possui um sorteio. Refa�a o sorteio para gerar uma nova combina��o.',
       issues: [],
     }
   }
 
-  const participants = listParticipantRecords(eventId)
+  const participants = await listParticipantRecords(eventId)
   const drawParticipants = participants.map((participant) => ({
     id: participant.id,
     name: participant.name,
@@ -53,7 +50,7 @@ export function executeDraw(eventId: string): ExecuteDrawResult {
       ok: false,
       message:
         validation.issues[0]?.message ??
-        'As regras atuais não permitem um sorteio válido.',
+        'As regras atuais n�o permitem um sorteio v�lido.',
       issues: validation.issues,
     }
   }
@@ -77,61 +74,94 @@ export function executeDraw(eventId: string): ExecuteDrawResult {
   )
   const provider = getWhatsAppProviderInfo()
 
-  const draw = withTransaction(() => {
-    const drawRecord = insertDrawRecord({
-      eventId,
-      algorithmVersion: 'cycle-cover-v1',
-      participantCount: participants.length,
-      cycleCount: solution.cycles.length,
-    })
+  const db = await getDb()
+  const tx = await db.transaction('write')
+  try {
+    const drawId = newId()
+    const createdAt = nowIso()
+
+    await txExec(
+      tx,
+      `INSERT INTO draws
+        (id, event_id, algorithm_version, participant_count, cycle_count, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [drawId, eventId, 'cycle-cover-v1', participants.length, solution.cycles.length, createdAt],
+    )
 
     for (const assignment of solution.assignments) {
       const giver = byId.get(assignment.giverId)
       if (!giver) {
-        throw new Error('Participante do sorteio não encontrado.')
+        throw new Error('Participante do sorteio n�o encontrado.')
       }
 
+      const assignmentId = newId()
       const encryptedReceiver = encryptSecret(assignment.receiverId)
-      const assignmentRecord = insertAssignmentRecord({
-        drawId: drawRecord.id,
-        giverId: assignment.giverId,
-        receiverHash: hashSecret(assignment.receiverId),
-        receiverCiphertext: encryptedReceiver.ciphertext,
-        receiverIv: encryptedReceiver.iv,
-        receiverTag: encryptedReceiver.tag,
-      })
+      await txExec(
+        tx,
+        `INSERT INTO assignments
+          (id, draw_id, giver_id, receiver_hash, receiver_ciphertext, receiver_iv, receiver_tag)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [
+          assignmentId,
+          drawId,
+          assignment.giverId,
+          hashSecret(assignment.receiverId),
+          encryptedReceiver.ciphertext,
+          encryptedReceiver.iv,
+          encryptedReceiver.tag,
+        ],
+      )
 
-      insertMessageRecord({
-        drawId: drawRecord.id,
-        assignmentId: assignmentRecord.id,
-        participantId: assignment.giverId,
-        provider: provider.id,
-        phoneMasked: maskPhone(giver.phone),
-        publicToken: randomBytes(24).toString('base64url'),
-      })
+      const timestamp = nowIso()
+      await txExec(
+        tx,
+        `INSERT INTO messages
+          (id, draw_id, assignment_id, participant_id, public_token, status, provider, phone_masked,
+           attempts, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, 0, ?, ?)`,
+        [
+          newId(),
+          drawId,
+          assignmentId,
+          assignment.giverId,
+          randomBytes(24).toString('base64url'),
+          provider.id,
+          maskPhone(giver.phone),
+          timestamp,
+          timestamp,
+        ],
+      )
     }
 
-    return drawRecord
-  })
+    await tx.commit()
 
-  return {
-    ok: true,
-    draw: toDrawSummaryDto(draw),
+    return {
+      ok: true,
+      draw: toDrawSummaryDto({
+        id: drawId,
+        eventId,
+        algorithmVersion: 'cycle-cover-v1',
+        participantCount: participants.length,
+        cycleCount: solution.cycles.length,
+        createdAt,
+      }),
+    }
+  } catch (error) {
+    await tx.rollback()
+    throw error
   }
 }
 
-export function revealDraw(eventId: string): DrawRevealDto {
-  const draw = getDrawRecordByEvent(eventId)
+export async function revealDraw(eventId: string): Promise<DrawRevealDto> {
+  const draw = await getDrawRecordByEvent(eventId)
   if (!draw) {
-    throw new Error('Este evento ainda não possui um sorteio.')
+    throw new Error('Este evento ainda n�o possui um sorteio.')
   }
 
-  const participants = listParticipantRecords(eventId)
-  const byId = new Map(
-    participants.map((participant) => [participant.id, participant]),
-  )
+  const participants = await listParticipantRecords(eventId)
+  const byId = new Map(participants.map((participant) => [participant.id, participant]))
 
-  const assignments = listAssignmentRecords(draw.id).map((assignment) => ({
+  const assignments = (await listAssignmentRecords(draw.id)).map((assignment) => ({
     giverId: assignment.giverId,
     receiverId: decryptSecret({
       ciphertext: assignment.receiverCiphertext,
@@ -167,10 +197,10 @@ export function revealDraw(eventId: string): DrawRevealDto {
   }
 }
 
-export function resetDraw(eventId: string): { ok: true } {
-  const draw = getDrawRecordByEvent(eventId)
+export async function resetDraw(eventId: string): Promise<{ ok: true }> {
+  const draw = await getDrawRecordByEvent(eventId)
   if (!draw) return { ok: true }
 
-  deleteDrawByEvent(eventId)
+  await deleteDrawByEvent(eventId)
   return { ok: true }
 }

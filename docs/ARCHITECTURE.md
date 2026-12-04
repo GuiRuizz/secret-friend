@@ -5,7 +5,7 @@ Plataforma administrativa para organizar amigo secreto com restrições por fam�
 ## Stack
 
 - **TanStack Start** (React 19 + Vite 8 + Nitro) com rotas de arquivo e server functions.
-- **Node.js 24** e `node:sqlite` (`DatabaseSync`) para persistência local.
+- **Node.js 24** e `@libsql/client` (libSQL/Turso) (`DatabaseSync`) para persistência local.
 - **Tailwind CSS v4** para a interface.
 - **Zod** para validação de entrada nas server functions.
 - **Vitest** para testes do motor de sorteio e dos serviços.
@@ -30,7 +30,7 @@ src/server/db.ts            Banco SQLite, schema e transações
 ### Fluxo de uma requisição
 
 1. A tela chama uma **server function** (`createServerFn`) com validação Zod.
-2. A function importa dinamicamente o handler no servidor. Nada de `node:sqlite`, cookies ou segredos é importado no bundle do cliente.
+2. A function importa dinamicamente o handler no servidor. Nada de `@libsql/client` (libSQL/Turso), cookies ou segredos é importado no bundle do cliente.
 3. O handler executa `assertAdmin()`, valida regras de negócio e chama o serviço.
 4. O serviço usa repositórios dentro de uma transação quando há escrita múltipla.
 5. O retorno é um DTO serializável, sem campos sensíveis.
@@ -228,7 +228,7 @@ Em desenvolvimento, sem variáveis, a senha é `amigo-secreto` e o banco fica em
 
 ## Limitações e produção
 
-- `node:sqlite` é experimental no Node 24 e grava em disco local. Em serverless (Vercel, Lambda), o filesystem não é persistente e instâncias não compartilham o banco.
+- `@libsql/client` (libSQL/Turso) é experimental no Node 24 e grava em disco local. Em serverless (Vercel, Lambda), o filesystem não é persistente e instâncias não compartilham o banco.
 - Para produção real, troque a camada de repositórios por **Postgres**, **Turso/libSQL** ou outro banco gerenciado. A interface dos serviços não muda.
 - Sessões e rate limit em memória não são compartilhados entre múltiplas instâncias; use Redis ou um store persistente em escala.
 - Faça backup do banco e proteja as chaves de criptografia. Perder a chave torna os sorteios irrecuperáveis.

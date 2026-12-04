@@ -19,9 +19,9 @@ Aplicação web para organizar amigo secreto com sorteio inteligente e envio ind
 
 ## Stack
 
-TanStack Start + React 19, SQLite via `node:sqlite`, Tailwind CSS v4, Zod e Vitest. O motor de sorteio é independente da UI.
+TanStack Start + React 19, SQLite/libSQL via `@libsql/client` (local ou Turso), Tailwind CSS v4, Zod e Vitest. O motor de sorteio � independente da UI.
 
-A arquitetura completa, o modelo de dados e o algoritmo estão em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+A arquitetura completa, o modelo de dados e o algoritmo est�o em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Rodar localmente
 
@@ -40,28 +40,30 @@ amigo-secreto
 
 O banco é criado automaticamente em `data/secret-friend.db`. Use o botão **Criar exemplo** no painel para popular um evento com três famílias e nove participantes.
 
-## Variáveis de ambiente
+## Vari�veis de ambiente
 
 Copie `.env.example` para `.env` ou configure direto no ambiente.
 
-| Variável                   | Obrigatória em produção | Descrição                                                       |
-| -------------------------- | ----------------------- | --------------------------------------------------------------- |
-| `ADMIN_PASSWORD`           | Sim                     | Senha do organizador                                            |
-| `SESSION_SECRET`           | Sim                     | Segredo para assinar o cookie de sessão                         |
-| `DRAW_ENCRYPTION_KEY`      | Recomendada             | Chave AES-256 (base64/hex). Sem ela, deriva de `SESSION_SECRET` |
-| `DATABASE_PATH`            | Não                     | Caminho do SQLite. Padrão: `data/secret-friend.db`              |
-| `WHATSAPP_PROVIDER`        | Não                     | `mock` (padrão), `cloud-api` ou `twilio`                        |
-| `WHATSAPP_ACCESS_TOKEN`    | Cloud API               | Token da Meta                                                   |
-| `WHATSAPP_PHONE_NUMBER_ID` | Cloud API               | ID do número no WhatsApp Business                               |
-| `WHATSAPP_API_VERSION`     | Não                     | Padrão: `v23.0`                                                 |
-| `WHATSAPP_TEMPLATE_NAME`   | Recomendada             | Template aprovado para envio fora da janela de 24h              |
-| `WHATSAPP_TEMPLATE_LANG`   | Não                     | Padrão: `pt_BR`                                                 |
-| `TWILIO_ACCOUNT_SID`       | Twilio                  | Account SID da Twilio                                           |
-| `TWILIO_AUTH_TOKEN`        | Twilio                  | Auth Token da Twilio                                            |
-| `TWILIO_WHATSAPP_FROM`     | Twilio                  | Remetente WhatsApp, ex.: `whatsapp:+14155238886`                |
-| `TWILIO_CONTENT_SID`       | Twilio (opcional)       | Template Content SID (`HX...`); `{{1}}`=nome, `{{2}}`=sorteado  |
+| Vari�vel | Obrigat�ria em produ��o | Descri��o |
+| --- | --- | --- |
+| `ADMIN_PASSWORD` | Sim | Senha do organizador |
+| `SESSION_SECRET` | Sim | Segredo para assinar o cookie de sess�o |
+| `DRAW_ENCRYPTION_KEY` | Recomendada | Chave AES-256 (base64/hex). Sem ela, deriva de `SESSION_SECRET` |
+| `DATABASE_PATH` | N�o | Caminho do SQLite local. Padr�o: `data/secret-friend.db` (ignorado quando `TURSO_DATABASE_URL` est� definido) |
+| `TURSO_DATABASE_URL` | Sim (Vercel/Turso) | URL do banco Turso/libSQL, ex.: `libsql://...` |
+| `TURSO_AUTH_TOKEN` | Sim (Turso) | Token de acesso do Turso |
+| `WHATSAPP_PROVIDER` | N�o | `mock` (padr�o), `cloud-api`, `twilio` ou `manual` |
+| `WHATSAPP_ACCESS_TOKEN` | Cloud API | Token da Meta |
+| `WHATSAPP_PHONE_NUMBER_ID` | Cloud API | ID do n�mero no WhatsApp Business |
+| `WHATSAPP_API_VERSION` | N�o | Padr�o: `v23.0` |
+| `WHATSAPP_TEMPLATE_NAME` | Recomendada | Template aprovado para envio fora da janela de 24h |
+| `WHATSAPP_TEMPLATE_LANG` | N�o | Padr�o: `pt_BR` |
+| `TWILIO_ACCOUNT_SID` | Twilio | Account SID da Twilio |
+| `TWILIO_AUTH_TOKEN` | Twilio | Auth Token da Twilio |
+| `TWILIO_WHATSAPP_FROM` | Twilio | Remetente WhatsApp, ex.: `whatsapp:+14155238886` |
+| `TWILIO_CONTENT_SID` | Twilio (opcional) | Template Content SID (`HX...`); `{{1}}=nome`, `{{2}}=sorteado` |
 
-> Em desenvolvimento, sem `ADMIN_PASSWORD` e `SESSION_SECRET`, a aplicação usa valores padrão seguros apenas para ambiente local. Em produção ela se recusa a iniciar sem essas variáveis.
+> Em desenvolvimento, sem `ADMIN_PASSWORD` e `SESSION_SECRET`, a aplica��o usa valores padr�o seguros apenas para ambiente local. Em produ��o ela se recusa a iniciar sem essas vari�veis.
 
 ## Scripts
 
@@ -111,15 +113,24 @@ Provedores disponíveis:
 - **Twilio (`WHATSAPP_PROVIDER=twilio`)**: defina `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` e `TWILIO_WHATSAPP_FROM`. Para testes, você pode usar o sandbox do Twilio; em produção, use um remetente WhatsApp aprovado no Twilio. Se o Twilio exigir template, configure `TWILIO_CONTENT_SID`.
 - **Meta Cloud API (`WHATSAPP_PROVIDER=cloud-api`)**: defina `WHATSAPP_ACCESS_TOKEN` e `WHATSAPP_PHONE_NUMBER_ID`. Recomenda-se usar um template aprovado em produção, pois a Cloud API não permite texto livre fora da janela de 24 horas.
 
-## Deploy
+## Deploy (Vercel + Turso)
 
-O repositório inclui `vercel.json` e build Nitro. Para Vercel:
+O projeto j� est� preparado para Vercel (`vercel.json`) e usa `@libsql/client`, que funciona com arquivo local em desenvolvimento e com Turso em produ��o.
 
-1. importe o repositório;
-2. configure as variáveis de produção;
-3. faça o deploy.
+1. Crie um banco no Turso e copie a URL `libsql://...` e o token.
+2. Importe o reposit�rio na Vercel: https://vercel.com/new (repo `GuiRuizz/secret-friend`).
+3. Configure as vari�veis de ambiente na Vercel:
+   - `ADMIN_PASSWORD`
+   - `SESSION_SECRET`
+   - `DRAW_ENCRYPTION_KEY` (recomendado)
+   - `TURSO_DATABASE_URL`
+   - `TURSO_AUTH_TOKEN`
+   - `WHATSAPP_PROVIDER=manual` (ou outro provedor)
+4. Fa�a o deploy.
 
-**Atenção:** SQLite local não é persistente em ambientes serverless. Para produção real em Vercel, troque a camada de repositórios por Postgres (Neon, Supabase) ou Turso/libSQL. A arquitetura já isola o banco nos repositórios para facilitar essa troca.
+Notas:
+- Sem `TURSO_DATABASE_URL`, a aplica��o usa SQLite local (`DATABASE_PATH`). Isso � �timo para desenvolvimento, mas **n�o � persistente** no filesystem serverless da Vercel.
+- O Turso usa SQLite/libSQL remoto, ent�o o schema/migrations existentes funcionam sem trocar a l�gica de neg�cio.
 
 ## Estrutura
 

@@ -7,26 +7,26 @@ import {
   sendMessage,
 } from '../services/messaging'
 
-export function handleSendMessage(messageId: string) {
+export async function handleSendMessage(messageId: string) {
   assertAdmin()
   return sendMessage(messageId)
 }
 
-export function handleGetMessageHistory(eventId: string) {
+export async function handleGetMessageHistory(eventId: string) {
   assertAdmin()
   return getMessageHistory(eventId)
 }
 
-export function handleGetManualSendData(messageId: string) {
+export async function handleGetManualSendData(messageId: string) {
   assertAdmin()
   return getManualSendData(messageId)
 }
 
-export function handleMarkMessageSentManually(messageId: string) {
+export async function handleMarkMessageSentManually(messageId: string) {
   assertAdmin()
   return markMessageSentManually(messageId)
 }
 
-export function handleGetPublicDrawResult(token: string) {
+export async function handleGetPublicDrawResult(token: string) {
   return getPublicDrawResult(token)
 }

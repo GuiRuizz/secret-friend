@@ -1,4 +1,4 @@
-import { getDb, newId, nowIso } from '../db'
+import { exec, newId, nowIso, queryAll, queryOne } from '../db'
 
 export interface ParticipantRecord {
   id: string
@@ -35,72 +35,69 @@ function mapParticipant(row: ParticipantRow): ParticipantRecord {
   }
 }
 
-export function listParticipantRecords(
+export async function listParticipantRecords(
   eventId: string,
-): Array<ParticipantRecord> {
-  const rows = getDb()
-    .prepare(
-      `SELECT p.*, f.name AS family_name, f.allow_same_family AS family_allow_same_family
-       FROM participants p
-       JOIN families f ON f.id = p.family_id
-       WHERE p.event_id = ?
-       ORDER BY p.name COLLATE NOCASE ASC`,
-    )
-    .all(eventId) as unknown as Array<ParticipantRow>
-
+): Promise<Array<ParticipantRecord>> {
+  const rows = await queryAll<ParticipantRow>(
+    `SELECT p.*, f.name AS family_name, f.allow_same_family AS family_allow_same_family
+     FROM participants p
+     JOIN families f ON f.id = p.family_id
+     WHERE p.event_id = ?
+     ORDER BY p.name COLLATE NOCASE ASC`,
+    [eventId],
+  )
   return rows.map(mapParticipant)
 }
 
-export function getParticipantRecord(id: string): ParticipantRecord | null {
-  const row = getDb()
-    .prepare(
-      `SELECT p.*, f.name AS family_name, f.allow_same_family AS family_allow_same_family
-       FROM participants p
-       JOIN families f ON f.id = p.family_id
-       WHERE p.id = ?`,
-    )
-    .get(id) as ParticipantRow | undefined
-
+export async function getParticipantRecord(
+  id: string,
+): Promise<ParticipantRecord | null> {
+  const row = await queryOne<ParticipantRow>(
+    `SELECT p.*, f.name AS family_name, f.allow_same_family AS family_allow_same_family
+     FROM participants p
+     JOIN families f ON f.id = p.family_id
+     WHERE p.id = ?`,
+    [id],
+  )
   return row ? mapParticipant(row) : null
 }
 
-export function createParticipantRecord(input: {
+export async function createParticipantRecord(input: {
   eventId: string
   familyId: string
   name: string
   phone: string
-}): ParticipantRecord {
+}): Promise<ParticipantRecord> {
   const id = newId()
-  getDb()
-    .prepare(
-      `INSERT INTO participants (id, event_id, family_id, name, phone, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    )
-    .run(id, input.eventId, input.familyId, input.name, input.phone, nowIso())
-
-  return getParticipantRecord(id)!
+  await exec(
+    `INSERT INTO participants (id, event_id, family_id, name, phone, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [id, input.eventId, input.familyId, input.name, input.phone, nowIso()],
+  )
+  return (await getParticipantRecord(id))!
 }
 
-export function updateParticipantRecord(
+export async function updateParticipantRecord(
   id: string,
   input: { familyId: string; name: string; phone: string },
-): ParticipantRecord {
-  getDb()
-    .prepare(
-      `UPDATE participants SET family_id = ?, name = ?, phone = ? WHERE id = ?`,
-    )
-    .run(input.familyId, input.name, input.phone, id)
-
-  return getParticipantRecord(id)!
+): Promise<ParticipantRecord> {
+  await exec(`UPDATE participants SET family_id = ?, name = ?, phone = ? WHERE id = ?`, [
+    input.familyId,
+    input.name,
+    input.phone,
+    id,
+  ])
+  return (await getParticipantRecord(id))!
 }
 
-export function deleteParticipantRecord(id: string): void {
-  getDb().prepare('DELETE FROM participants WHERE id = ?').run(id)
+export async function deleteParticipantRecord(id: string): Promise<void> {
+  await exec('DELETE FROM participants WHERE id = ?', [id])
 }
 
-export function countParticipants(eventId: string): number {
-  const row = getDb()
-    .prepare('SELECT COUNT(*) AS count FROM participants WHERE event_id = ?')
-    .get(eventId) as { count: number } | undefined
+export async function countParticipants(eventId: string): Promise<number> {
+  const row = await queryOne<{ count: number }>(
+    'SELECT COUNT(*) AS count FROM participants WHERE event_id = ?',
+    [eventId],
+  )
   return Number(row?.count ?? 0)
 }

@@ -1,4 +1,4 @@
-import { getDb, newId, nowIso } from '../db'
+import { exec, newId, nowIso, queryAll, queryOne } from '../db'
 
 export interface DrawRecord {
   id: string
@@ -29,42 +29,42 @@ function mapDraw(row: DrawRow): DrawRecord {
   }
 }
 
-export function getDrawRecordByEvent(eventId: string): DrawRecord | null {
-  const row = getDb()
-    .prepare('SELECT * FROM draws WHERE event_id = ?')
-    .get(eventId) as DrawRow | undefined
+export async function getDrawRecordByEvent(
+  eventId: string,
+): Promise<DrawRecord | null> {
+  const row = await queryOne<DrawRow>('SELECT * FROM draws WHERE event_id = ?', [
+    eventId,
+  ])
   return row ? mapDraw(row) : null
 }
 
-export function getDrawRecordById(id: string): DrawRecord | null {
-  const row = getDb().prepare('SELECT * FROM draws WHERE id = ?').get(id) as
-    DrawRow | undefined
+export async function getDrawRecordById(id: string): Promise<DrawRecord | null> {
+  const row = await queryOne<DrawRow>('SELECT * FROM draws WHERE id = ?', [id])
   return row ? mapDraw(row) : null
 }
 
-export function insertDrawRecord(input: {
+export async function insertDrawRecord(input: {
   eventId: string
   algorithmVersion: string
   participantCount: number
   cycleCount: number
-}): DrawRecord {
+}): Promise<DrawRecord> {
   const id = newId()
   const createdAt = nowIso()
 
-  getDb()
-    .prepare(
-      `INSERT INTO draws
-        (id, event_id, algorithm_version, participant_count, cycle_count, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
+  await exec(
+    `INSERT INTO draws
+      (id, event_id, algorithm_version, participant_count, cycle_count, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [
       id,
       input.eventId,
       input.algorithmVersion,
       input.participantCount,
       input.cycleCount,
       createdAt,
-    )
+    ],
+  )
 
   return {
     id,
@@ -108,29 +108,30 @@ function mapAssignment(row: AssignmentRow): AssignmentRecord {
   }
 }
 
-export function listAssignmentRecords(drawId: string): Array<AssignmentRecord> {
-  const rows = getDb()
-    .prepare('SELECT * FROM assignments WHERE draw_id = ?')
-    .all(drawId) as unknown as Array<AssignmentRow>
+export async function listAssignmentRecords(
+  drawId: string,
+): Promise<Array<AssignmentRecord>> {
+  const rows = await queryAll<AssignmentRow>(
+    'SELECT * FROM assignments WHERE draw_id = ?',
+    [drawId],
+  )
   return rows.map(mapAssignment)
 }
 
-export function insertAssignmentRecord(input: {
+export async function insertAssignmentRecord(input: {
   drawId: string
   giverId: string
   receiverHash: string
   receiverCiphertext: string
   receiverIv: string
   receiverTag: string
-}): AssignmentRecord {
+}): Promise<AssignmentRecord> {
   const id = newId()
-  getDb()
-    .prepare(
-      `INSERT INTO assignments
-        (id, draw_id, giver_id, receiver_hash, receiver_ciphertext, receiver_iv, receiver_tag)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
+  await exec(
+    `INSERT INTO assignments
+      (id, draw_id, giver_id, receiver_hash, receiver_ciphertext, receiver_iv, receiver_tag)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [
       id,
       input.drawId,
       input.giverId,
@@ -138,11 +139,12 @@ export function insertAssignmentRecord(input: {
       input.receiverCiphertext,
       input.receiverIv,
       input.receiverTag,
-    )
+    ],
+  )
 
   return { id, ...input }
 }
 
-export function deleteDrawByEvent(eventId: string): void {
-  getDb().prepare('DELETE FROM draws WHERE event_id = ?').run(eventId)
+export async function deleteDrawByEvent(eventId: string): Promise<void> {
+  await exec('DELETE FROM draws WHERE event_id = ?', [eventId])
 }

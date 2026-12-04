@@ -9,27 +9,27 @@ interface DemoFamily {
   participants: Array<{ name: string; phone: string }>
 }
 
-export function createDemoEvent(): { eventId: string } {
-  const event = createEventRecord({
+export async function createDemoEvent(): Promise<{ eventId: string }> {
+  const event = await createEventRecord({
     name: 'Amigo Secreto 2026',
     description:
-      'Evento de exemplo com trÃªs famÃ­lias e nove participantes. Personalize ou exclua quando quiser.',
+      'Evento de exemplo com três famílias e nove participantes. Personalize ou exclua quando quiser.',
     eventDate: `${new Date().getFullYear() + 1}-12-20`,
     suggestedGiftCents: 15000,
   })
 
   const families: Array<DemoFamily> = [
     {
-      name: 'FamÃ­lia Silva',
+      name: 'Família Silva',
       allowSameFamily: true,
       participants: [
-        { name: 'JoÃ£o Silva', phone: '11999990001' },
+        { name: 'João Silva', phone: '11999990001' },
         { name: 'Maria Silva', phone: '11999990002' },
         { name: 'Pedro Silva', phone: '11999990003' },
       ],
     },
     {
-      name: 'FamÃ­lia Santos',
+      name: 'Família Santos',
       allowSameFamily: false,
       participants: [
         { name: 'Carlos Santos', phone: '11999990004' },
@@ -38,7 +38,7 @@ export function createDemoEvent(): { eventId: string } {
       ],
     },
     {
-      name: 'FamÃ­lia Oliveira',
+      name: 'Família Oliveira',
       allowSameFamily: true,
       participants: [
         { name: 'Roberto Oliveira', phone: '11999990007' },
@@ -49,14 +49,14 @@ export function createDemoEvent(): { eventId: string } {
   ]
 
   for (const family of families) {
-    const familyRecord = createFamilyRecord({
+    const familyRecord = await createFamilyRecord({
       eventId: event.id,
       name: family.name,
       allowSameFamily: family.allowSameFamily,
     })
 
     for (const participant of family.participants) {
-      createParticipantRecord({
+      await createParticipantRecord({
         eventId: event.id,
         familyId: familyRecord.id,
         name: participant.name,

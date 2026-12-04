@@ -18,35 +18,39 @@ import { getMessageStats, listMessageRecords } from '../repositories/messages'
 import { listParticipantRecords } from '../repositories/participants'
 import { getWhatsAppProviderInfo } from '../whatsapp'
 
-export function listEventSummaries(): Array<EventListItemDto> {
-  return listEventRecords().map((event) => {
-    const families = listFamilyRecords(event.id)
-    const participants = listParticipantRecords(event.id)
-    const draw = getDrawRecordByEvent(event.id)
-    const messageStats = getMessageStats(draw?.id ?? null)
+export async function listEventSummaries(): Promise<Array<EventListItemDto>> {
+  const events = await listEventRecords()
+  const items: Array<EventListItemDto> = []
+  for (const event of events) {
+    const families = await listFamilyRecords(event.id)
+    const participants = await listParticipantRecords(event.id)
+    const draw = await getDrawRecordByEvent(event.id)
+    const messageStats = await getMessageStats(draw?.id ?? null)
 
-    return {
+    items.push({
       ...toEventDto(event),
       participantCount: participants.length,
       familyCount: families.length,
-      restrictedFamilyCount: families.filter(
-        (family) => !family.allowSameFamily,
-      ).length,
+      restrictedFamilyCount: families.filter((family) => !family.allowSameFamily)
+        .length,
       draw: draw ? toDrawSummaryDto(draw) : null,
       messageStats,
-    }
-  })
+    })
+  }
+  return items
 }
 
-export function getEventWorkspace(eventId: string): EventWorkspaceDto | null {
-  const event = getEventRecord(eventId)
+export async function getEventWorkspace(
+  eventId: string,
+): Promise<EventWorkspaceDto | null> {
+  const event = await getEventRecord(eventId)
   if (!event) return null
 
-  const families = listFamilyRecords(eventId)
-  const participants = listParticipantRecords(eventId)
-  const draw = getDrawRecordByEvent(eventId)
-  const messages = draw ? listMessageRecords(draw.id) : []
-  const messageStats = getMessageStats(draw?.id ?? null)
+  const families = await listFamilyRecords(eventId)
+  const participants = await listParticipantRecords(eventId)
+  const draw = await getDrawRecordByEvent(eventId)
+  const messages = draw ? await listMessageRecords(draw.id) : []
+  const messageStats = await getMessageStats(draw?.id ?? null)
 
   const validation = validateDraw(
     participants.map((participant) => ({

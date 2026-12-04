@@ -1,4 +1,4 @@
-import { getDb, newId, nowIso } from '../db'
+import { exec, newId, nowIso, queryAll, queryOne } from '../db'
 
 export interface EventRecord {
   id: string
@@ -35,20 +35,16 @@ function mapEvent(row: EventRow): EventRecord {
   }
 }
 
-export function listEventRecords(): Array<EventRecord> {
-  const rows = getDb()
-    .prepare(
-      `SELECT * FROM events
-       ORDER BY COALESCE(event_date, created_at) DESC, created_at DESC`,
-    )
-    .all() as unknown as Array<EventRow>
-
+export async function listEventRecords(): Promise<Array<EventRecord>> {
+  const rows = await queryAll<EventRow>(
+    `SELECT * FROM events
+     ORDER BY COALESCE(event_date, created_at) DESC, created_at DESC`,
+  )
   return rows.map(mapEvent)
 }
 
-export function getEventRecord(id: string): EventRecord | null {
-  const row = getDb().prepare('SELECT * FROM events WHERE id = ?').get(id) as
-    EventRow | undefined
+export async function getEventRecord(id: string): Promise<EventRecord | null> {
+  const row = await queryOne<EventRow>('SELECT * FROM events WHERE id = ?', [id])
   return row ? mapEvent(row) : null
 }
 
@@ -59,17 +55,17 @@ export interface CreateEventInput {
   suggestedGiftCents: number | null
 }
 
-export function createEventRecord(input: CreateEventInput): EventRecord {
+export async function createEventRecord(
+  input: CreateEventInput,
+): Promise<EventRecord> {
   const timestamp = nowIso()
   const id = newId()
 
-  getDb()
-    .prepare(
-      `INSERT INTO events
-       (id, name, description, event_date, suggested_gift_cents, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
+  await exec(
+    `INSERT INTO events
+     (id, name, description, event_date, suggested_gift_cents, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [
       id,
       input.name,
       input.description,
@@ -77,37 +73,37 @@ export function createEventRecord(input: CreateEventInput): EventRecord {
       input.suggestedGiftCents,
       timestamp,
       timestamp,
-    )
+    ],
+  )
 
-  return getEventRecord(id)!
+  return (await getEventRecord(id))!
 }
 
-export function updateEventRecord(
+export async function updateEventRecord(
   id: string,
   input: CreateEventInput,
-): EventRecord {
-  getDb()
-    .prepare(
-      `UPDATE events SET
-         name = ?,
-         description = ?,
-         event_date = ?,
-         suggested_gift_cents = ?,
-         updated_at = ?
-       WHERE id = ?`,
-    )
-    .run(
+): Promise<EventRecord> {
+  await exec(
+    `UPDATE events SET
+       name = ?,
+       description = ?,
+       event_date = ?,
+       suggested_gift_cents = ?,
+       updated_at = ?
+     WHERE id = ?`,
+    [
       input.name,
       input.description,
       input.eventDate,
       input.suggestedGiftCents,
       nowIso(),
       id,
-    )
+    ],
+  )
 
-  return getEventRecord(id)!
+  return (await getEventRecord(id))!
 }
 
-export function deleteEventRecord(id: string): void {
-  getDb().prepare('DELETE FROM events WHERE id = ?').run(id)
+export async function deleteEventRecord(id: string): Promise<void> {
+  await exec('DELETE FROM events WHERE id = ?', [id])
 }

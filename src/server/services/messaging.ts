@@ -18,7 +18,7 @@ const STALE_SENDING_MS = 2 * 60 * 1000
 export async function sendMessage(
   messageId: string,
 ): Promise<SendMessageResult> {
-  const context = getMessageContext(messageId)
+  const context = await getMessageContext(messageId)
   if (!context) {
     throw new Error('Mensagem não encontrada.')
   }
@@ -40,10 +40,10 @@ export async function sendMessage(
   }
 
   const staleBefore = new Date(Date.now() - STALE_SENDING_MS).toISOString()
-  const claimed = claimMessageForSending(messageId, staleBefore)
+  const claimed = await claimMessageForSending(messageId, staleBefore)
 
   if (!claimed) {
-    const current = getMessageContext(messageId)
+    const current = await getMessageContext(messageId)
     if (!current) throw new Error('Mensagem não encontrada.')
     if (current.status === 'sent') {
       return {
@@ -58,7 +58,7 @@ export async function sendMessage(
     )
   }
 
-  insertMessageLog({
+  await insertMessageLog({
     messageId,
     status: 'attempt',
     detail: `Tentativa ${claimed.attempts}`,
@@ -71,7 +71,7 @@ export async function sendMessage(
       tag: context.receiverTag,
     })
 
-    const receiver = getParticipantRecord(receiverId)
+    const receiver = await getParticipantRecord(receiverId)
     if (!receiver || receiver.eventId !== context.eventId) {
       throw new Error('Destinatário do sorteio não encontrado neste evento.')
     }
@@ -81,8 +81,8 @@ export async function sendMessage(
       receiverName: receiver.name,
     })
 
-    const sent = markMessageSent(claimed.id, result.providerMessageId)
-    insertMessageLog({
+    const sent = await markMessageSent(claimed.id, result.providerMessageId)
+    await insertMessageLog({
       messageId,
       status: 'sent',
       detail: result.providerMessageId
@@ -99,8 +99,8 @@ export async function sendMessage(
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Erro desconhecido no envio.'
-    const failed = markMessageFailed(claimed.id, message)
-    insertMessageLog({
+    const failed = await markMessageFailed(claimed.id, message)
+    await insertMessageLog({
       messageId,
       status: 'failed',
       detail: message.slice(0, 500),
@@ -115,10 +115,10 @@ export async function sendMessage(
   }
 }
 
-export function getMessageHistory(
+export async function getMessageHistory(
   eventId: string,
-): Array<MessageHistoryItemDto> {
-  return listMessageLogs(eventId).map((log) => ({
+): Promise<Array<MessageHistoryItemDto>> {
+  return (await listMessageLogs(eventId)).map((log) => ({
     id: log.id,
     messageId: log.messageId,
     participantName: log.participantName,
@@ -135,8 +135,8 @@ export interface ManualSendData {
   publicToken: string | null
 }
 
-export function getManualSendData(messageId: string): ManualSendData {
-  const context = getMessageContext(messageId)
+export async function getManualSendData(messageId: string): Promise<ManualSendData> {
+  const context = await getMessageContext(messageId)
   if (!context) {
     throw new Error('Mensagem não encontrada.')
   }
@@ -155,8 +155,10 @@ export interface PublicDrawResult {
   receiverName: string
 }
 
-export function getPublicDrawResult(token: string): PublicDrawResult | null {
-  const context = getMessageByPublicToken(token)
+export async function getPublicDrawResult(
+  token: string,
+): Promise<PublicDrawResult | null> {
+  const context = await getMessageByPublicToken(token)
   if (!context) return null
 
   const receiverId = decryptSecret({
@@ -165,7 +167,7 @@ export function getPublicDrawResult(token: string): PublicDrawResult | null {
     tag: context.receiverTag,
   })
 
-  const receiver = getParticipantRecord(receiverId)
+  const receiver = await getParticipantRecord(receiverId)
   if (!receiver) return null
 
   return {
@@ -178,7 +180,7 @@ export function getPublicDrawResult(token: string): PublicDrawResult | null {
 export async function markMessageSentManually(
   messageId: string,
 ): Promise<SendMessageResult> {
-  const context = getMessageContext(messageId)
+  const context = await getMessageContext(messageId)
   if (!context) {
     throw new Error('Mensagem não encontrada.')
   }
@@ -193,10 +195,10 @@ export async function markMessageSentManually(
   }
 
   const staleBefore = new Date(Date.now() - STALE_SENDING_MS).toISOString()
-  const claimed = claimMessageForSending(messageId, staleBefore)
+  const claimed = await claimMessageForSending(messageId, staleBefore)
 
   if (!claimed) {
-    const current = getMessageContext(messageId)
+    const current = await getMessageContext(messageId)
     if (!current) throw new Error('Mensagem não encontrada.')
     if (current.status === 'sent') {
       return {
@@ -211,8 +213,8 @@ export async function markMessageSentManually(
     )
   }
 
-  const sent = markMessageSent(claimed.id, 'manual')
-  insertMessageLog({
+  const sent = await markMessageSent(claimed.id, 'manual')
+  await insertMessageLog({
     messageId,
     status: 'sent',
     detail: 'Marcada como enviada manualmente (wa.me)',
