@@ -10,6 +10,7 @@ import {
   markMessageFailed,
   markMessageSent,
 } from '../repositories/messages'
+import { getEventRecord } from '../repositories/events'
 import { getParticipantRecord } from '../repositories/participants'
 import { getWhatsAppProvider } from '../whatsapp'
 
@@ -133,19 +134,23 @@ export interface ManualSendData {
   participantName: string
   phone: string
   publicToken: string | null
+  suggestedGiftCents: number | null
 }
 
 export async function getManualSendData(messageId: string): Promise<ManualSendData> {
   const context = await getMessageContext(messageId)
   if (!context) {
-    throw new Error('Mensagem não encontrada.')
+    throw new Error('Mensagem n�o encontrada.')
   }
+
+  const event = await getEventRecord(context.eventId)
 
   return {
     messageId,
     participantName: context.participantName,
     phone: context.phone,
     publicToken: context.publicToken,
+    suggestedGiftCents: event?.suggestedGiftCents ?? null,
   }
 }
 
@@ -153,6 +158,7 @@ export interface PublicDrawResult {
   giverName: string
   eventName: string
   receiverName: string
+  suggestedGiftCents: number | null
 }
 
 export async function getPublicDrawResult(
@@ -174,6 +180,7 @@ export async function getPublicDrawResult(
     giverName: context.giverName,
     eventName: context.eventName,
     receiverName: receiver.name,
+    suggestedGiftCents: context.suggestedGiftCents ?? null,
   }
 }
 

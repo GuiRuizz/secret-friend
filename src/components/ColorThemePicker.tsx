@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { getSiteColorTheme, setSiteColorTheme } from '#/server/functions/settings'
 
 export type ColorPreset = 'green' | 'ocean' | 'violet' | 'amber' | 'rose'
 
@@ -154,9 +155,17 @@ export default function ColorThemePicker({
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
-    const initial = parseStored(window.localStorage.getItem('color-theme'))
-    setStored(initial)
-    applyStored(initial)
+    const local = parseStored(window.localStorage.getItem('color-theme'))
+    setStored(local)
+    applyStored(local)
+    void getSiteColorTheme()
+      .then((value) => {
+        const server = parseStored(typeof value === 'string' ? value : null)
+        setStored(server)
+        applyStored(server)
+        window.localStorage.setItem('color-theme', typeof value === 'string' ? value : 'green')
+      })
+      .catch(() => {})
   }, [])
 
   // Re-apply custom color when light/dark mode changes (vars depend on mode)
@@ -179,13 +188,16 @@ export default function ColorThemePicker({
     setStored(next)
     applyPreset(preset)
     window.localStorage.setItem('color-theme', preset)
+    void setSiteColorTheme({ data: { value: preset } }).catch(() => {})
   }
 
   function chooseCustom(color: string) {
     const next: StoredTheme = { kind: 'custom', color }
     setStored(next)
     applyCustomColor(color)
-    window.localStorage.setItem('color-theme', `custom:${color}`)
+    const value = `custom:${color}`
+    window.localStorage.setItem('color-theme', value)
+    void setSiteColorTheme({ data: { value } }).catch(() => {})
   }
 
   const currentColor =

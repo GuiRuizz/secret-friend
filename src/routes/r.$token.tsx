@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { getPublicDrawResult } from '#/server/functions/messaging'
+import { formatCurrency } from '#/lib/format'
 import { GiftIcon, LockIcon, SparklesIcon } from '#/components/icons'
 
 export const Route = createFileRoute('/r/$token')({
@@ -58,13 +59,18 @@ function PublicResultPage() {
                 Você tirou no amigo secreto:
               </p>
 
-              <div className="mt-6 rounded-3xl border border-[var(--chip-line)] bg-[linear-gradient(180deg,var(--accent-soft),white)] px-5 py-7">
+                            <div className="mt-6 rounded-3xl border border-[var(--chip-line)] bg-[linear-gradient(180deg,var(--accent-soft),white)] px-5 py-7">
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--lagoon-deep)]">
                   Seu amigo secreto é
                 </p>
                 <p className="mt-3 font-[var(--font-display)] text-3xl font-bold text-[var(--sea-ink)] sm:text-4xl">
                   {result.receiverName}
                 </p>
+                {result.suggestedGiftCents ? (
+                  <p className="mt-4 inline-flex rounded-full border border-[var(--chip-line)] bg-[var(--surface-strong)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink-soft)]">
+                    Valor sugerido: {formatCurrency(result.suggestedGiftCents)}
+                  </p>
+                ) : null}
               </div>
 
               <p className="mt-6 text-sm text-[var(--sea-ink-soft)]">

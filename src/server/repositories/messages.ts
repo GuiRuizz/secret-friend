@@ -129,6 +129,7 @@ export async function getMessageContext(
 export interface PublicMessageContext {
   giverName: string
   eventName: string
+  suggestedGiftCents: number | null
   receiverCiphertext: string
   receiverIv: string
   receiverTag: string
@@ -140,11 +141,13 @@ export async function getMessageByPublicToken(
   const row = await queryOne<{
     giver_name: string
     event_name: string
+    suggested_gift_cents: number | null
     receiver_ciphertext: string
     receiver_iv: string
     receiver_tag: string
   }>(
     `SELECT p.name AS giver_name, e.name AS event_name,
+            e.suggested_gift_cents,
             a.receiver_ciphertext, a.receiver_iv, a.receiver_tag
      FROM messages m
      JOIN assignments a ON a.id = m.assignment_id
@@ -160,6 +163,8 @@ export async function getMessageByPublicToken(
   return {
     giverName: row.giver_name,
     eventName: row.event_name,
+    suggestedGiftCents:
+      row.suggested_gift_cents === null ? null : Number(row.suggested_gift_cents),
     receiverCiphertext: row.receiver_ciphertext,
     receiverIv: row.receiver_iv,
     receiverTag: row.receiver_tag,

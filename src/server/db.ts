@@ -86,6 +86,12 @@ CREATE INDEX IF NOT EXISTS idx_participants_family ON participants(family_id);
 CREATE INDEX IF NOT EXISTS idx_messages_draw ON messages(draw_id);
 CREATE INDEX IF NOT EXISTS idx_messages_status ON messages(status);
 CREATE INDEX IF NOT EXISTS idx_message_logs_message ON message_logs(message_id);
+
+CREATE TABLE IF NOT EXISTS app_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
 `
 
 let singleton: Client | null = null
