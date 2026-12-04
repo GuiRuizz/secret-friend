@@ -23,7 +23,7 @@ export const Route = createRootRoute({
       },
       { name: 'theme-color', content: '#e7f3ec' },
     ],
-    links: [{ rel: 'stylesheet', href: appCss }],
+    links: [{ rel: 'stylesheet', href: appCss }, { rel: 'icon', href: '/favicon-secret.png' },],
   }),
   shellComponent: RootDocument,
 })

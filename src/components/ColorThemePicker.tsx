@@ -73,7 +73,7 @@ export default function ColorThemePicker({
             onClick={() => setOpen(false)}
           />
           <div
-            className={`absolute right-0 z-50 w-44 rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] p-2 shadow-lg backdrop-blur-xl ${
+            className={`absolute left-1 right-0 z-50 w-44 rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] p-2 shadow-lg backdrop-blur-xl ${
               placement === 'up'
                 ? 'bottom-[calc(100%+0.5rem)]'
                 : 'top-[calc(100%+0.5rem)]'
