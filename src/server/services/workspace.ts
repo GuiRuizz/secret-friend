@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   EventListItemDto,
   EventWorkspaceDto,
   MessageStatsDto,
@@ -80,10 +80,11 @@ export async function getEventWorkspace(
       blockedPairCount: validation.blockedPairCount,
       minOptions: validation.minOptions,
     },
-    provider: getWhatsAppProviderInfo(),
+    provider: await getWhatsAppProviderInfo(),
   }
 }
 
 export function emptyMessageStats(): MessageStatsDto {
   return { total: 0, sent: 0, pending: 0, sending: 0, failed: 0 }
 }
+

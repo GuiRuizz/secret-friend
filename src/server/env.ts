@@ -43,6 +43,13 @@ export function getWhatsAppProviderId(): string {
   return (process.env.WHATSAPP_PROVIDER ?? 'mock').trim().toLowerCase()
 }
 
+export function getBaileysWorkerConfig() {
+  return {
+    url: (process.env.BAILEYS_WORKER_URL ?? '').trim().replace(/\/$/, ''),
+    secret: (process.env.BAILEYS_WORKER_SECRET ?? '').trim(),
+  }
+}
+
 export function getWhatsAppCloudConfig() {
   return {
     accessToken: process.env.WHATSAPP_ACCESS_TOKEN?.trim() ?? '',

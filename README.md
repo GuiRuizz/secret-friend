@@ -149,3 +149,32 @@ docs/ARCHITECTURE.md        Arquitetura, modelo e algoritmo detalhados
 ## Licença
 
 Projeto pessoal. Sinta-se livre para adaptar.
+
+
+## Baileys (QR Code) — opção de teste
+
+Esta opção permite conectar o WhatsApp do **criador da conta** escaneando um QR Code (1 sessão por usuário/criador).
+
+> Importante: Baileys **não é API oficial** do WhatsApp e não deve rodar na Vercel (precisa de processo sempre ligado). Use como teste.
+
+### Como testar localmente
+1. Em um terminal, suba o worker:
+   ```bash
+   cd baileys-worker
+   npm install
+   # opcional: BAILEYS_WORKER_SECRET=uma-senha-longa
+   npm start
+   ```
+2. No app (`.env`):
+   ```env
+   BAILEYS_WORKER_URL=http://localhost:3333
+   BAILEYS_WORKER_SECRET=uma-senha-longa   # se definiu no worker
+   ```
+3. No painel, vá em **Envio** e selecione o provedor **WhatsApp conectado (Baileys / QR Code)**.
+4. Clique em **Gerar / conectar QR**, escaneie no WhatsApp (Aparelhos conectados) e envie.
+
+### Hospedagem grátis (worker)
+- **Recomendado (grátis 24/7): Oracle Cloud Always Free (VM)** — roda Node + Baileys continuamente.
+- Render/Fly/Railway podem servir para testes, mas podem dormir/ter limites no plano grátis.
+
+O worker guarda a sessão em `baileys-worker/data/` (uma pasta por usuário).

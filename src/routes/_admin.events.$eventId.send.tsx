@@ -1,4 +1,4 @@
-import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
+﻿import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { Route as EventRoute } from './_admin.events.$eventId'
 import type {
@@ -13,6 +13,7 @@ import {
   sendMessage,
 } from '#/server/functions/messaging'
 import { formatDateTime } from '#/lib/format'
+import { getBaileysStatus, getMessagingSettings, logoutBaileysSession, setMessagingProvider, startBaileysSession } from '#/server/functions/settings'
 import {
   AlertCircleIcon,
   CheckCircleIcon,
@@ -96,6 +97,44 @@ function SendPage() {
   const { history } = Route.useLoaderData()
   const { event, draw, messages, provider } = workspace
   const isManual = provider.id === 'manual'
+
+  const [messagingSettings, setMessagingSettings] = useState<{current:{id:string;label:string;simulated:boolean}; options:Array<{id:string;label:string;simulated:boolean}>} | null>(null)
+  const [providerSaving, setProviderSaving] = useState(false)
+  const [baileys, setBaileys] = useState<any>(null)
+  const [baileysLoading, setBaileysLoading] = useState(false)
+
+  useEffect(() => { void getMessagingSettings().then(setMessagingSettings).catch(() => {}) }, [])
+  async function refreshBaileys() {
+    setBaileysLoading(true)
+    try { setBaileys(await getBaileysStatus()) } catch (e:any) { setBaileys({ status: 'unavailable', error: e?.message || 'Erro' }) }
+    finally { setBaileysLoading(false) }
+  }
+  useEffect(() => { if (provider.id === 'baileys') { void refreshBaileys() } }, [provider.id])
+  async function onChangeProvider(next: string) {
+    setProviderSaving(true)
+    try {
+      await setMessagingProvider({ data: { provider: next as any } })
+      await router.invalidate()
+      const ms = await getMessagingSettings()
+      setMessagingSettings(ms)
+      toast.success('Canal de envio atualizado', ms.current.label)
+      if (next === 'baileys') await refreshBaileys()
+    } catch (e:any) {
+      toast.error('Não foi possível alterar o canal', e?.message || 'Tente novamente.')
+    } finally { setProviderSaving(false) }
+  }
+  async function onStartBaileys() {
+    setBaileysLoading(true)
+    try { await startBaileysSession(); await refreshBaileys(); toast.info('Sessão Baileys', 'Se necessário, escaneie o QR Code.') }
+    catch(e:any){ toast.error('Baileys', e?.message || 'Falha ao iniciar sessão.') }
+    finally { setBaileysLoading(false) }
+  }
+  async function onLogoutBaileys() {
+    setBaileysLoading(true)
+    try { await logoutBaileysSession(); await refreshBaileys(); toast.success('WhatsApp desconectado', 'A sessão do Baileys foi encerrada.') }
+    catch(e:any){ toast.error('Baileys', e?.message || 'Falha ao desconectar.') }
+    finally { setBaileysLoading(false) }
+  }
 
   const [localMessages, setLocalMessages] =
     useState<Array<MessageDto>>(messages)
@@ -341,7 +380,51 @@ function SendPage() {
         }
       />
 
-      {isManual ? (
+      <Card className="p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--kicker)]">Canal de envio (teste)</p>
+            <h2 className="mt-2 text-base font-semibold text-[var(--sea-ink)]">Escolha como enviar os resultados</h2>
+            <p className="mt-1 text-sm text-[var(--sea-ink-soft)]">Você pode alternar o provedor. O modo <strong>Baileys (QR Code)</strong> usa o WhatsApp conectado pelo criador do evento.</p>
+          </div>
+          <div className="w-full shrink-0 lg:w-[320px]">
+            <label className="mb-1 block text-xs font-semibold text-[var(--sea-ink-soft)]">Provedor</label>
+            <select className="w-full rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] px-3 py-2.5 text-sm text-[var(--sea-ink)]" value={provider.id} disabled={providerSaving} onChange={(e) => void onChangeProvider(e.target.value)}>
+              {(messagingSettings?.options ?? [{id:'manual',label:'Manual (wa.me)',simulated:false},{id:'baileys',label:'WhatsApp conectado (Baileys / QR Code)',simulated:false}]).map((o) => (
+                <option key={o.id} value={o.id}>{o.label}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {provider.id === 'baileys' ? (
+          <div className="mt-4 rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone={baileys?.status === 'connected' ? 'success' : baileys?.status === 'qr' ? 'warning' : 'neutral'}>
+                {baileys?.status === 'connected' ? 'Conectado' : baileys?.status === 'qr' ? 'QR Code pronto' : baileys?.status === 'connecting' ? 'Conectando' : 'Desconectado/indisponível'}
+              </Badge>
+              <span className="text-sm text-[var(--sea-ink-soft)]">1 QR Code por criador (sua conta).</span>
+            </div>
+            {baileys?.error ? <p className="mt-2 text-sm text-[var(--danger)]">{String(baileys.error)}</p> : null}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button size="sm" variant="secondary" onClick={() => void refreshBaileys()} loading={baileysLoading}>Atualizar status</Button>
+              <Button size="sm" onClick={() => void onStartBaileys()} loading={baileysLoading}>Gerar / conectar QR</Button>
+              <Button size="sm" variant="ghost" onClick={() => void onLogoutBaileys()} loading={baileysLoading}>Desconectar</Button>
+            </div>
+            {baileys?.qrDataUrl ? (
+              <div className="mt-4 flex flex-col items-start gap-2">
+                <img src={baileys.qrDataUrl} alt="QR Code do WhatsApp" className="h-56 w-56 rounded-xl border border-[var(--line)] bg-white p-2" />
+                <p className="text-xs text-[var(--sea-ink-soft)]">Abra o WhatsApp no celular &gt; Aparelhos conectados &gt; Conectar aparelho e escaneie.</p>
+              </div>
+            ) : null}
+            {baileys?.status === 'unavailable' ? (
+              <p className="mt-3 text-xs text-[var(--sea-ink-soft)]">O worker do Baileys não está rodando/configurado. Veja as instruções no README (variável <code>BAILEYS_WORKER_URL</code>).</p>
+            ) : null}
+          </div>
+        ) : null}
+      </Card>
+
+            {isManual ? (
         <Alert tone="info" title="Modo manual ativo (wa.me)">
           O envio não é automático. Clique em <strong>Abrir WhatsApp</strong>{' '}
           para abrir uma mensagem com um <strong>link secreto</strong> para cada
@@ -351,9 +434,8 @@ function SendPage() {
       ) : provider.simulated ? (
         <Alert tone="info" title="Modo de simulação ativo">
           O provedor <strong>{provider.label}</strong> não envia mensagens
-          reais. Para produção, configure <code>WHATSAPP_PROVIDER=twilio</code>,{' '}
-          <code>WHATSAPP_PROVIDER=cloud-api</code> ou{' '}
-          <code>WHATSAPP_PROVIDER=manual</code>.
+          reais. Use <code>wa.me</code> ou o <strong>Baileys</strong> para
+          enviar de verdade.
         </Alert>
       ) : (
         <Alert tone="success" title={`Provedor: ${provider.label}`}>
@@ -686,3 +768,5 @@ function SendPage() {
     </div>
   )
 }
+
+

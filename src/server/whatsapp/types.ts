@@ -2,6 +2,8 @@ export interface WhatsAppSendInput {
   to: string
   giverName: string
   receiverName: string
+  userId?: string
+  resultUrl?: string
 }
 
 export interface WhatsAppSendResult {

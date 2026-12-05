@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+﻿import { randomBytes } from 'node:crypto'
 import {
   buildCycles,
   DrawNotPossibleError,
@@ -72,7 +72,7 @@ export async function executeDraw(eventId: string, ownerUserId: string): Promise
   const byId = new Map(
     participants.map((participant) => [participant.id, participant]),
   )
-  const provider = getWhatsAppProviderInfo()
+  const provider = await getWhatsAppProviderInfo()
 
   const db = await getDb()
   const tx = await db.transaction('write')
@@ -212,3 +212,4 @@ export async function resetDraw(eventId: string, ownerUserId: string): Promise<{
   await deleteDrawByEvent(eventId)
   return { ok: true }
 }
+

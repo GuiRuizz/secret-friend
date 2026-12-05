@@ -1,4 +1,4 @@
-import type { MessageHistoryItemDto, SendMessageResult } from '#/lib/types'
+﻿import type { MessageHistoryItemDto, SendMessageResult } from '#/lib/types'
 import { decryptSecret } from '../crypto'
 import { toMessageDto } from '../dto'
 import {
@@ -42,7 +42,7 @@ export async function sendMessage(
     }
   }
 
-  const provider = getWhatsAppProvider()
+  const provider = await getWhatsAppProvider()
   if (provider.id === 'manual') {
     throw new Error(
       'Este evento usa envio manual. Use “Abrir no WhatsApp” e depois “Marcar como enviada”.',
@@ -85,10 +85,23 @@ export async function sendMessage(
     if (!receiver || receiver.eventId !== context.eventId) {
       throw new Error('Destinatário do sorteio não encontrado neste evento.')
     }
+    // O Baileys envia o link secreto (o participante abre e vê o resultado),
+    // em vez de revelar o nome do amigo secreto diretamente na mensagem.
+    let resultUrl: string | undefined
+    if (provider.id === 'baileys') {
+      if (!context.publicToken) {
+        throw new Error('Link secreto não encontrado para esta mensagem.')
+      }
+      const { getAppUrl } = await import('../auth')
+      resultUrl = `${getAppUrl()}/r/${context.publicToken}`
+    }
+
     const result = await provider.send({
       to: context.phone,
       giverName: context.participantName,
       receiverName: receiver.name,
+      userId: ownerUserId,
+      resultUrl,
     })
 
     const sent = await markMessageSent(claimed.id, result.providerMessageId)
@@ -247,3 +260,5 @@ export async function markMessageSentManually(
     error: null,
   }
 }
+
+

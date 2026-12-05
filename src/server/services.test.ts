@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+﻿import { beforeEach, describe, expect, it } from 'vitest'
 import { decryptSecret, encryptSecret, hashSecret } from './crypto'
 import { exec, newId, nowIso, resetDbForTests } from './db'
 import { executeDraw, resetDraw, revealDraw } from './services/draw'
@@ -18,7 +18,7 @@ async function seedUser() {
   await exec(
     `INSERT INTO users (id, email, name, avatar_url, created_at, updated_at)
      VALUES (?, ?, ?, NULL, ?, ?)`,
-    [id, `user-${id}@test.local`, 'Usu�rio Teste', nowIso(), nowIso()],
+    [id, `user-${id}@test.local`, 'Usuário Teste', nowIso(), nowIso()],
   )
   return { id }
 }
@@ -35,7 +35,7 @@ async function seedEvent(restrictFamily = false) {
 
   const family = await createFamilyRecord({
     eventId: event.id,
-    name: 'Fam�lia Teste',
+    name: 'Família Teste',
     allowSameFamily: !restrictFamily,
   })
 
@@ -56,7 +56,8 @@ async function seedEvent(restrictFamily = false) {
 
 beforeEach(async () => {
   await resetDbForTests(':memory:')
-  delete process.env.WHATSAPP_PROVIDER
+  // Força o simulador nos testes (a interface padrão agora é manual/baileys).
+  process.env.WHATSAPP_PROVIDER = 'mock'
   delete process.env.MOCK_WHATSAPP_FAIL_PHONE
 })
 
@@ -67,14 +68,14 @@ describe('crypto', () => {
     expect(decryptSecret(encrypted)).toBe('participante-123')
   })
 
-  it('detecta adultera��o do conte�do', () => {
+  it('detecta adulteração do conteúdo', () => {
     const encrypted = encryptSecret('participante-123')
     expect(() =>
       decryptSecret({ ...encrypted, ciphertext: 'conteudo-adulterado' }),
     ).toThrow()
   })
 
-  it('gera hashes determin�sticos para unicidade', () => {
+  it('gera hashes determinísticos para unicidade', () => {
     expect(hashSecret('a')).toBe(hashSecret('a'))
     expect(hashSecret('a')).not.toBe(hashSecret('b'))
   })
@@ -142,14 +143,14 @@ describe('draw service', () => {
 })
 
 describe('messaging service', () => {
-  it('envia a mensagem individual pelo simulador e n�o duplica o envio', async () => {
+  it('envia a mensagem individual pelo simulador e não duplica o envio', async () => {
     const { event, ownerUserId } = await seedEvent()
     await executeDraw(event.id, ownerUserId)
 
     const draw = (await getDrawRecordByEvent(event.id))!
     const message = (await listMessageRecords(draw.id))[0]
 
-    expect(getWhatsAppProviderInfo().simulated).toBe(true)
+    expect((await getWhatsAppProviderInfo()).simulated).toBe(true)
 
     const first = await sendMessage(message.id, ownerUserId)
     expect(first.ok).toBe(true)
@@ -205,3 +206,4 @@ describe('participants', () => {
     expect(minor.phone).toBe(sharedPhone)
   })
 })
+

@@ -64,17 +64,17 @@ function DrawPage() {
       if (result.ok) {
         toast.success(
           'Sorteio realizado!',
-          'Agora vocÃª pode enviar as mensagens individuais.',
+          'Agora você pode enviar as mensagens individuais.',
         )
         setDrawConfirmOpen(false)
         await router.invalidate()
       } else {
         setIssues(result.issues.length > 0 ? result.issues : null)
-        toast.error('Sorteio nÃ£o realizado', result.message)
+        toast.error('Sorteio não realizado', result.message)
       }
     } catch (error) {
       toast.error(
-        'Sorteio nÃ£o realizado',
+        'Sorteio não realizado',
         error instanceof Error ? error.message : 'Tente novamente.',
       )
     } finally {
@@ -91,12 +91,12 @@ function DrawPage() {
       setRevealed(result)
       setRevealConfirmOpen(false)
       toast.info(
-        'CombinaÃ§Ãµes reveladas',
-        'Essas informaÃ§Ãµes ficam visÃ­veis apenas nesta sessÃ£o.',
+        'Combinações reveladas',
+        'Essas informações ficam visíveis apenas nesta sessão.',
       )
     } catch (error) {
       toast.error(
-        'NÃ£o foi possÃ­vel revelar',
+        'Não foi possível revelar',
         error instanceof Error ? error.message : 'Tente novamente.',
       )
     } finally {
@@ -111,11 +111,11 @@ function DrawPage() {
       setRevealed(null)
       setIssues(null)
       setResetConfirmOpen(false)
-      toast.success('Sorteio refeito', 'VocÃª jÃ¡ pode realizar um novo sorteio.')
+      toast.success('Sorteio refeito', 'Você já pode realizar um novo sorteio.')
       await router.invalidate()
     } catch (error) {
       toast.error(
-        'NÃ£o foi possÃ­vel refazer',
+        'Não foi possível refazer',
         error instanceof Error ? error.message : 'Tente novamente.',
       )
     } finally {
@@ -259,7 +259,7 @@ function DrawPage() {
                   </p>
                   <p className="mt-0.5 text-xs text-[var(--sea-ink-soft)]">
                     {participants.length} participantes em {families.length}{' '}
-                    famÃ­lias.
+                    famílias.
                   </p>
                 </div>
                 <Button
@@ -326,7 +326,7 @@ function DrawPage() {
               <LabelValue label="Ciclos">
                 {draw.cycleCount} {draw.cycleCount === 1 ? 'grupo' : 'grupos'}
               </LabelValue>
-              <LabelValue label="VersÃ£o">{draw.algorithmVersion}</LabelValue>
+              <LabelValue label="Versão">{draw.algorithmVersion}</LabelValue>
             </dl>
 
             <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--chip-bg)] p-4">
@@ -416,7 +416,7 @@ function DrawPage() {
               </Button>
               {messageStats.total > 0 ? (
                 <p className="mt-2 text-xs text-[var(--sea-ink-soft)]">
-                  {messageStats.sent} de {messageStats.total} mensagens jÃ¡
+                  {messageStats.sent} de {messageStats.total} mensagens já
                   enviadas.
                 </p>
               ) : null}
