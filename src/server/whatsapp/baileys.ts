@@ -5,10 +5,11 @@ function buildMessage(giverName: string, resultUrl: string): string {
   return [
     `Olá, ${giverName}! 🎁`,
     '',
-    'Veja quem você tirou no amigo secreto acessando o link abaixo:',
+    'Veja quem você tirou no amigo secreto e cadastre seus desejos no link abaixo:',
     resultUrl,
     '',
-    'Guarde segredo e boas festas! 🤫',
+    'Lá você também vê a lista de desejos do seu amigo. 🤫',
+    'Boas festas!',
   ].join('\n')
 }
 

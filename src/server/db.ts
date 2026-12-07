@@ -80,12 +80,23 @@ CREATE TABLE IF NOT EXISTS message_logs (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS wishlist_items (
+  id TEXT PRIMARY KEY,
+  participant_id TEXT NOT NULL REFERENCES participants(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  url TEXT,
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_families_event ON families(event_id);
 CREATE INDEX IF NOT EXISTS idx_participants_event ON participants(event_id);
 CREATE INDEX IF NOT EXISTS idx_participants_family ON participants(family_id);
 CREATE INDEX IF NOT EXISTS idx_messages_draw ON messages(draw_id);
 CREATE INDEX IF NOT EXISTS idx_messages_status ON messages(status);
 CREATE INDEX IF NOT EXISTS idx_message_logs_message ON message_logs(message_id);
+CREATE INDEX IF NOT EXISTS idx_wishlist_participant ON wishlist_items(participant_id);
 
 CREATE TABLE IF NOT EXISTS app_settings (
   key TEXT PRIMARY KEY,

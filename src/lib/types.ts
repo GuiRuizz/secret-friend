@@ -139,3 +139,11 @@ export interface SendMessageResult {
   message: MessageDto
   error: string | null
 }
+
+export interface WishlistItemDto {
+  id: string
+  title: string
+  url: string | null
+  notes: string
+  createdAt: string
+}

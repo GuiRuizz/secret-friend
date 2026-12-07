@@ -185,7 +185,7 @@ function SendPage() {
         throw new Error('Link do resultado não encontrado para esta mensagem.')
       }
       const resultUrl = `${window.location.origin}/r/${data.publicToken}`
-      const text = `Olá, ${data.participantName}! Veja quem você tirou no amigo secreto: ${resultUrl}`
+      const text = `Olá, ${data.participantName}! Veja quem você tirou no amigo secreto e cadastre seus desejos: ${resultUrl}`
       const url = `https://wa.me/${data.phone}?text=${encodeURIComponent(text)}`
       window.open(url, '_blank', 'noopener,noreferrer')
       toast.success(
@@ -428,7 +428,8 @@ function SendPage() {
         <Alert tone="info" title="Modo manual ativo (wa.me)">
           O envio não é automático. Clique em <strong>Abrir WhatsApp</strong>{' '}
           para abrir uma mensagem com um <strong>link secreto</strong> para cada
-          participante. A pessoa abre o link e vê apenas o próprio resultado.
+          participante. A pessoa abre o link, vê apenas o próprio resultado e
+          pode cadastrar a própria lista de desejos e ver a do amigo secreto.
           Após enviar no WhatsApp, clique em <strong>Marcar enviada</strong>.
         </Alert>
       ) : provider.simulated ? (
@@ -738,7 +739,7 @@ function SendPage() {
             {(isManual
               ? [
                   'O botão “Abrir WhatsApp” gera uma mensagem com um link secreto pessoal (sem revelar o resultado ao organizador).',
-                  'A pessoa abre o link e vê apenas o próprio amigo secreto.',
+                  'A pessoa abre o link, vê o próprio amigo secreto e cadastra a lista de desejos.',
                   'Após enviar no WhatsApp, marque como enviada para registrar no histórico.',
                   'O histórico registra confirmações manuais e tentativas anteriores.',
                 ]

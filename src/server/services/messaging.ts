@@ -1,4 +1,8 @@
-﻿import type { MessageHistoryItemDto, SendMessageResult } from '#/lib/types'
+﻿import type {
+  MessageHistoryItemDto,
+  SendMessageResult,
+  WishlistItemDto,
+} from '#/lib/types'
 import { decryptSecret } from '../crypto'
 import { toMessageDto } from '../dto'
 import {
@@ -13,6 +17,7 @@ import {
 import { getEventRecord } from '../repositories/events'
 import { getParticipantRecord } from '../repositories/participants'
 import { getWhatsAppProvider } from '../whatsapp'
+import { listWishlistForParticipant } from './wishlist'
 
 const STALE_SENDING_MS = 2 * 60 * 1000
 
@@ -183,6 +188,8 @@ export interface PublicDrawResult {
   eventName: string
   receiverName: string
   suggestedGiftCents: number | null
+  receiverWishlist: Array<WishlistItemDto>
+  myWishlist: Array<WishlistItemDto>
 }
 
 export async function getPublicDrawResult(
@@ -200,11 +207,18 @@ export async function getPublicDrawResult(
   const receiver = await getParticipantRecord(receiverId)
   if (!receiver) return null
 
+  const [receiverWishlist, myWishlist] = await Promise.all([
+    listWishlistForParticipant(receiver.id),
+    listWishlistForParticipant(context.giverId),
+  ])
+
   return {
     giverName: context.giverName,
     eventName: context.eventName,
     receiverName: receiver.name,
     suggestedGiftCents: context.suggestedGiftCents ?? null,
+    receiverWishlist,
+    myWishlist,
   }
 }
 

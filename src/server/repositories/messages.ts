@@ -127,6 +127,7 @@ export async function getMessageContext(
 }
 
 export interface PublicMessageContext {
+  giverId: string
   giverName: string
   eventName: string
   suggestedGiftCents: number | null
@@ -139,6 +140,7 @@ export async function getMessageByPublicToken(
   token: string,
 ): Promise<PublicMessageContext | null> {
   const row = await queryOne<{
+    giver_id: string
     giver_name: string
     event_name: string
     suggested_gift_cents: number | null
@@ -146,7 +148,7 @@ export async function getMessageByPublicToken(
     receiver_iv: string
     receiver_tag: string
   }>(
-    `SELECT p.name AS giver_name, e.name AS event_name,
+    `SELECT p.id AS giver_id, p.name AS giver_name, e.name AS event_name,
             e.suggested_gift_cents,
             a.receiver_ciphertext, a.receiver_iv, a.receiver_tag
      FROM messages m
@@ -161,6 +163,7 @@ export async function getMessageByPublicToken(
   if (!row) return null
 
   return {
+    giverId: row.giver_id,
     giverName: row.giver_name,
     eventName: row.event_name,
     suggestedGiftCents:

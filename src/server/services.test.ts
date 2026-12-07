@@ -2,7 +2,15 @@
 import { decryptSecret, encryptSecret, hashSecret } from './crypto'
 import { exec, newId, nowIso, resetDbForTests } from './db'
 import { executeDraw, resetDraw, revealDraw } from './services/draw'
-import { getMessageHistory, sendMessage } from './services/messaging'
+import {
+  getMessageHistory,
+  getPublicDrawResult,
+  sendMessage,
+} from './services/messaging'
+import {
+  addWishlistItemForToken,
+  deleteWishlistItemForToken,
+} from './services/wishlist'
 import { getWhatsAppProviderInfo } from './whatsapp'
 import { createEventRecord } from './repositories/events'
 import { createFamilyRecord } from './repositories/families'
@@ -188,6 +196,72 @@ describe('messaging service', () => {
     expect(retried.ok).toBe(true)
     expect(retried.message.status).toBe('sent')
     expect(retried.message.attempts).toBe(2)
+  })
+})
+
+describe('wishlist', () => {
+  it('permite cadastrar desejos e mostra para quem tirou a pessoa', async () => {
+    const { event, ownerUserId } = await seedEvent()
+    await executeDraw(event.id, ownerUserId)
+
+    const draw = (await getDrawRecordByEvent(event.id))!
+    const messages = await listMessageRecords(draw.id)
+    const giverMessage = messages[0]
+
+    const giverResult = (await getPublicDrawResult(giverMessage.publicToken!))!
+    expect(giverResult.receiverWishlist).toHaveLength(0)
+    expect(giverResult.myWishlist).toHaveLength(0)
+
+    // Mensagem do participante que foi tirado pelo giver (para editar os desejos dele).
+    const receiverMessage = messages.find(
+      (message) => message.participantName === giverResult.receiverName,
+    )!
+
+    const item = await addWishlistItemForToken({
+      token: receiverMessage.publicToken!,
+      title: 'Fone Bluetooth',
+      url: 'https://www.amazon.com.br/dp/B000TESTE',
+      notes: 'Cor preta',
+    })
+    expect(item.title).toBe('Fone Bluetooth')
+
+    const updatedGiverResult = (await getPublicDrawResult(
+      giverMessage.publicToken!,
+    ))!
+    expect(updatedGiverResult.receiverWishlist).toHaveLength(1)
+    expect(updatedGiverResult.receiverWishlist[0].title).toBe('Fone Bluetooth')
+    expect(updatedGiverResult.myWishlist).toHaveLength(0)
+
+    const receiverOwnResult = (await getPublicDrawResult(
+      receiverMessage.publicToken!,
+    ))!
+    expect(receiverOwnResult.myWishlist).toHaveLength(1)
+
+    await deleteWishlistItemForToken(receiverMessage.publicToken!, item.id)
+    const afterDelete = (await getPublicDrawResult(
+      receiverMessage.publicToken!,
+    ))!
+    expect(afterDelete.myWishlist).toHaveLength(0)
+  })
+
+  it('rejeita token inválido e links com esquema perigoso', async () => {
+    await expect(
+      addWishlistItemForToken({ token: 'token-invalido-123', title: 'X' }),
+    ).rejects.toThrow()
+
+    const { event, ownerUserId } = await seedEvent()
+    await executeDraw(event.id, ownerUserId)
+    const messages = await listMessageRecords(
+      (await getDrawRecordByEvent(event.id))!.id,
+    )
+
+    await expect(
+      addWishlistItemForToken({
+        token: messages[0].publicToken!,
+        title: 'Perigoso',
+        url: 'javascript:alert(1)',
+      }),
+    ).rejects.toThrow()
   })
 })
 

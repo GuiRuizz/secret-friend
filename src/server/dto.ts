@@ -5,12 +5,14 @@ import type {
   FamilyDto,
   MessageDto,
   ParticipantDto,
+  WishlistItemDto,
 } from '#/lib/types'
 import type { DrawRecord } from './repositories/draws'
 import type { EventRecord } from './repositories/events'
 import type { FamilyRecord } from './repositories/families'
 import type { MessageRecord } from './repositories/messages'
 import type { ParticipantRecord } from './repositories/participants'
+import type { WishlistItemRecord } from './repositories/wishlist'
 
 export function toEventDto(record: EventRecord): EventDto {
   return {
@@ -56,6 +58,18 @@ export function toDrawSummaryDto(record: DrawRecord): DrawSummaryDto {
     participantCount: record.participantCount,
     cycleCount: record.cycleCount,
     algorithmVersion: record.algorithmVersion,
+  }
+}
+
+export function toWishlistItemDto(
+  record: WishlistItemRecord,
+): WishlistItemDto {
+  return {
+    id: record.id,
+    title: record.title,
+    url: record.url,
+    notes: record.notes,
+    createdAt: record.createdAt,
   }
 }
 

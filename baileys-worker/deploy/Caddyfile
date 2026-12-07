@@ -1,0 +1,5 @@
+# Substitua pelo seu subdomínio (o DNS deve apontar para o IP da VM).
+# O Caddy gera e renova o certificado HTTPS automaticamente.
+baileys.seudominio.com {
+    reverse_proxy 127.0.0.1:3333
+}

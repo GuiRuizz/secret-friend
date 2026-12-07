@@ -92,6 +92,16 @@ O sorteio é modelado como um grafo direcionado. Arestas proibidas incluem autos
 
 Configurações impossíveis retornam códigos e mensagens como `NO_VALID_SOLUTION`, `PARTICIPANT_WITHOUT_OPTIONS` e `NO_PERFECT_MATCHING`.
 
+## Lista de desejos (Amazon)
+
+Cada participante pode cadastrar o que gostaria de ganhar no **mesmo link secreto** que já recebe no WhatsApp (`/r/<token>`):
+
+- a página mostra o resultado do sorteio;
+- **Desejos de <amigo>**: a lista do seu amigo secreto, com link do produto e botão de busca na Amazon;
+- **Meus desejos**: o próprio participante adiciona/remove itens (título, link opcional e observações).
+
+Não é necessário enviar uma mensagem extra: o link do resultado já serve para cadastrar os desejos. Os itens ficam vinculados ao participante e continuam valendo mesmo se o sorteio for refeito.
+
 ## Segurança e privacidade
 
 - Cookie de sessão HMAC, `HttpOnly`, `SameSite=Lax`, `Secure` em produção.
@@ -176,5 +186,7 @@ Esta opção permite conectar o WhatsApp do **criador da conta** escaneando um Q
 ### Hospedagem grátis (worker)
 - **Recomendado (grátis 24/7): Oracle Cloud Always Free (VM)** — roda Node + Baileys continuamente.
 - Render/Fly/Railway podem servir para testes, mas podem dormir/ter limites no plano grátis.
+
+> 📖 Passo a passo completo de deploy (Oracle Cloud Always Free + systemd + HTTPS opcional): [`baileys-worker/README.md`](baileys-worker/README.md).
 
 O worker guarda a sessão em `baileys-worker/data/` (uma pasta por usuário).
