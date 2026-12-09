@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { normalizePhone } from '#/lib/phone'
 import { requireUser } from '../auth'
 import { getDrawRecordByEvent } from '../repositories/draws'
@@ -5,6 +6,7 @@ import {
   createEventRecord,
   deleteEventRecord,
   getEventRecord,
+  setEventSignupToken,
   updateEventRecord,
 } from '../repositories/events'
 import {
@@ -296,4 +298,28 @@ export async function handleDeleteParticipant(
 export async function handleSeedDemoEvent() {
   const user = await requireUser()
   return createDemoEvent(user.id)
+}
+
+export async function handleEnableSignupLink(eventId: string) {
+  const user = await requireUser()
+  const event = await assertOwnedEvent(eventId, user.id)
+  if (event.signupToken) return toEventDto(event)
+  const token = randomBytes(24).toString('base64url')
+  const updated = await setEventSignupToken(eventId, user.id, token)
+  return toEventDto(updated)
+}
+
+export async function handleRegenerateSignupLink(eventId: string) {
+  const user = await requireUser()
+  await assertOwnedEvent(eventId, user.id)
+  const token = randomBytes(24).toString('base64url')
+  const updated = await setEventSignupToken(eventId, user.id, token)
+  return toEventDto(updated)
+}
+
+export async function handleDisableSignupLink(eventId: string) {
+  const user = await requireUser()
+  await assertOwnedEvent(eventId, user.id)
+  const updated = await setEventSignupToken(eventId, user.id, null)
+  return toEventDto(updated)
 }

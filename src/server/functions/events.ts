@@ -159,3 +159,24 @@ export const listFamilyTemplates = createServerFn({ method: 'GET' }).handler(
     return handleListFamilyTemplates()
   },
 )
+
+export const enableSignupLink = createServerFn({ method: 'POST' })
+  .validator(eventIdSchema)
+  .handler(async ({ data }) => {
+    const { handleEnableSignupLink } = await import('#/server/handlers/events')
+    return handleEnableSignupLink(data.eventId)
+  })
+
+export const regenerateSignupLink = createServerFn({ method: 'POST' })
+  .validator(eventIdSchema)
+  .handler(async ({ data }) => {
+    const { handleRegenerateSignupLink } = await import('#/server/handlers/events')
+    return handleRegenerateSignupLink(data.eventId)
+  })
+
+export const disableSignupLink = createServerFn({ method: 'POST' })
+  .validator(eventIdSchema)
+  .handler(async ({ data }) => {
+    const { handleDisableSignupLink } = await import('#/server/handlers/events')
+    return handleDisableSignupLink(data.eventId)
+  })

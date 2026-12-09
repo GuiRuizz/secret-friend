@@ -2,13 +2,20 @@ import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { Route as EventRoute } from './_admin.events.$eventId'
 import type { ParticipantDto } from '#/lib/types'
-import { deleteParticipant } from '#/server/functions/events'
+import {
+  deleteParticipant,
+  disableSignupLink,
+  enableSignupLink,
+  regenerateSignupLink,
+} from '#/server/functions/events'
 import {
   ChevronRightIcon,
+  CopyIcon,
   LockIcon,
   PencilIcon,
   PhoneIcon,
   PlusIcon,
+  RefreshIcon,
   SearchIcon,
   TrashIcon,
   UserIcon,
@@ -23,8 +30,10 @@ import {
   Card,
   ConfirmDialog,
   EmptyState,
+  Field,
   IconButton,
   Input,
+  Modal,
   PageHeader,
   Select,
   StatCard,
@@ -49,6 +58,64 @@ function ParticipantsPage() {
   const [deleteLoading, setDeleteLoading] = useState(false)
   const [search, setSearch] = useState('')
   const [familyFilter, setFamilyFilter] = useState('all')
+  const [signupOpen, setSignupOpen] = useState(false)
+  const [signupLoading, setSignupLoading] = useState<'enable' | 'regen' | 'disable' | null>(null)
+
+  const signupUrl =
+    event.signupToken && typeof window !== 'undefined'
+      ? `${window.location.origin}/join/${event.signupToken}`
+      : event.signupToken
+        ? `/join/${event.signupToken}`
+        : null
+
+  async function handleEnableSignup() {
+    setSignupLoading('enable')
+    try {
+      await enableSignupLink({ data: { eventId: event.id } })
+      toast.success('Link de cadastro ativado')
+      await router.invalidate()
+    } catch (error) {
+      toast.error('Não foi possível gerar o link', error instanceof Error ? error.message : 'Tente novamente.')
+    } finally {
+      setSignupLoading(null)
+    }
+  }
+
+  async function handleRegenerateSignup() {
+    setSignupLoading('regen')
+    try {
+      await regenerateSignupLink({ data: { eventId: event.id } })
+      toast.success('Novo link gerado', 'O link anterior deixou de funcionar.')
+      await router.invalidate()
+    } catch (error) {
+      toast.error('Não foi possível gerar o link', error instanceof Error ? error.message : 'Tente novamente.')
+    } finally {
+      setSignupLoading(null)
+    }
+  }
+
+  async function handleDisableSignup() {
+    setSignupLoading('disable')
+    try {
+      await disableSignupLink({ data: { eventId: event.id } })
+      toast.success('Link desativado')
+      await router.invalidate()
+    } catch (error) {
+      toast.error('Não foi possível desativar', error instanceof Error ? error.message : 'Tente novamente.')
+    } finally {
+      setSignupLoading(null)
+    }
+  }
+
+  async function handleCopySignupLink() {
+    if (!signupUrl) return
+    try {
+      await navigator.clipboard.writeText(signupUrl)
+      toast.success('Link copiado')
+    } catch {
+      toast.error('Não foi possível copiar', 'Copie o link manualmente.')
+    }
+  }
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -99,13 +166,23 @@ function ParticipantsPage() {
         title="Participantes"
         description="Cada pessoa recebe uma mensagem individual no WhatsApp com o próprio amigo secreto. Os números aparecem mascarados nas listas."
         actions={
-          <Button
-            onClick={openCreate}
-            disabled={locked || families.length === 0}
-            leftIcon={<PlusIcon size={18} />}
-          >
-            Novo participante
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => setSignupOpen(true)}
+              disabled={families.length === 0}
+              leftIcon={<UserIcon size={18} />}
+            >
+              Link de cadastro
+            </Button>
+            <Button
+              onClick={openCreate}
+              disabled={locked || families.length === 0}
+              leftIcon={<PlusIcon size={18} />}
+            >
+              Novo participante
+            </Button>
+          </div>
         }
       />
 
@@ -350,6 +427,101 @@ function ParticipantsPage() {
           await router.invalidate()
         }}
       />
+
+      <Modal
+        open={signupOpen}
+        onClose={() => setSignupOpen(false)}
+        title="Link de auto-cadastro"
+        description="Compartilhe este link para que cada pessoa preencha o próprio nome, WhatsApp e (opcionalmente) a lista de desejos."
+        footer={
+          event.signupToken ? (
+            <>
+              <Button
+                variant="secondary"
+                onClick={handleDisableSignup}
+                loading={signupLoading === 'disable'}
+                disabled={signupLoading !== null}
+              >
+                Desativar link
+              </Button>
+              <Button variant="secondary" onClick={() => setSignupOpen(false)}>
+                Fechar
+              </Button>
+            </>
+          ) : (
+            <Button variant="secondary" onClick={() => setSignupOpen(false)}>
+              Fechar
+            </Button>
+          )
+        }
+      >
+        <div className="space-y-4">
+          {locked ? (
+            <Alert tone="warning" title="Sorteio já realizado">
+              O evento já foi sorteado. Novas inscrições pelo link serão
+              bloqueadas até o sorteio ser refeito.
+            </Alert>
+          ) : null}
+
+          {event.signupToken ? (
+            <>
+              <Field label="Link para compartilhar" htmlFor="signup-link">
+                <div className="flex gap-2">
+                  <Input
+                    id="signup-link"
+                    readOnly
+                    value={signupUrl ?? ''}
+                    className="font-mono text-xs"
+                    onFocus={(e) => e.currentTarget.select()}
+                  />
+                  <Button
+                    variant="secondary"
+                    onClick={handleCopySignupLink}
+                    leftIcon={<CopyIcon size={16} />}
+                  >
+                    Copiar
+                  </Button>
+                </div>
+              </Field>
+
+              <p className="text-sm text-[var(--sea-ink-soft)]">
+                Quem abrir o link vai escolher a família/grupo, informar nome e
+                WhatsApp e poderá cadastrar o que gostaria de ganhar.
+              </p>
+
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  onClick={handleRegenerateSignup}
+                  loading={signupLoading === 'regen'}
+                  disabled={signupLoading !== null}
+                  leftIcon={<RefreshIcon size={16} />}
+                >
+                  Gerar novo link
+                </Button>
+              </div>
+              <p className="text-xs text-[var(--sea-ink-soft)]">
+                Gerar um novo link invalida o anterior.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-[var(--sea-ink-soft)]">
+                Gere um link público para as pessoas se cadastrarem sozinhas
+                (nome, WhatsApp, família e lista de desejos). Você pode desativar
+                ou trocar o link quando quiser.
+              </p>
+              <Button
+                onClick={handleEnableSignup}
+                loading={signupLoading === 'enable'}
+                leftIcon={<UserIcon size={16} />}
+              >
+                Gerar link de cadastro
+              </Button>
+            </>
+          )}
+        </div>
+      </Modal>
 
       <ConfirmDialog
         open={Boolean(deleting)}

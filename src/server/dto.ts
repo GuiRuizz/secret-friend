@@ -21,6 +21,7 @@ export function toEventDto(record: EventRecord): EventDto {
     description: record.description,
     eventDate: record.eventDate,
     suggestedGiftCents: record.suggestedGiftCents,
+    signupToken: record.signupToken,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
   }

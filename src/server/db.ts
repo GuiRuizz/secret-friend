@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS events (
   description TEXT NOT NULL DEFAULT '',
   event_date TEXT,
   suggested_gift_cents INTEGER,
+  signup_token TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -259,12 +260,26 @@ async function migrateEventsOwner(db: Client): Promise<void> {
   await db.execute('CREATE INDEX IF NOT EXISTS idx_events_owner ON events(owner_user_id)')
 }
 
+async function migrateEventsSignupToken(db: Client): Promise<void> {
+  const columns = await db.execute("PRAGMA table_info('events')")
+  const hasColumn = columns.rows.some(
+    (column) => (column as { name?: string }).name === 'signup_token',
+  )
+  if (!hasColumn) {
+    await db.execute('ALTER TABLE events ADD COLUMN signup_token TEXT')
+  }
+  await db.execute(
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_events_signup_token ON events(signup_token)',
+  )
+}
+
 async function initDatabase(db: Client): Promise<void> {
   await db.execute('PRAGMA foreign_keys = ON')
   await db.executeMultiple(SCHEMA)
   await migrateParticipantsPhoneUnique(db)
   await migrateMessagesPublicToken(db)
   await migrateEventsOwner(db)
+  await migrateEventsSignupToken(db)
 }
 
 export async function getDb(): Promise<Client> {

@@ -7,6 +7,7 @@ export interface EventRecord {
   description: string
   eventDate: string | null
   suggestedGiftCents: number | null
+  signupToken: string | null
   createdAt: string
   updatedAt: string
 }
@@ -18,6 +19,7 @@ interface EventRow {
   description: string
   event_date: string | null
   suggested_gift_cents: number | null
+  signup_token: string | null
   created_at: string
   updated_at: string
 }
@@ -33,6 +35,7 @@ function mapEvent(row: EventRow): EventRecord {
       row.suggested_gift_cents === null
         ? null
         : Number(row.suggested_gift_cents),
+    signupToken: row.signup_token ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
@@ -120,4 +123,26 @@ export async function updateEventRecord(
 
 export async function deleteEventRecord(id: string, ownerUserId: string): Promise<void> {
   await exec('DELETE FROM events WHERE id = ? AND owner_user_id = ?', [id, ownerUserId])
+}
+
+export async function getEventBySignupToken(
+  token: string,
+): Promise<EventRecord | null> {
+  const row = await queryOne<EventRow>(
+    'SELECT * FROM events WHERE signup_token = ?',
+    [token],
+  )
+  return row ? mapEvent(row) : null
+}
+
+export async function setEventSignupToken(
+  eventId: string,
+  ownerUserId: string,
+  token: string | null,
+): Promise<EventRecord> {
+  await exec(
+    'UPDATE events SET signup_token = ?, updated_at = ? WHERE id = ? AND owner_user_id = ?',
+    [token, nowIso(), eventId, ownerUserId],
+  )
+  return (await getEventRecord(eventId, ownerUserId))!
 }

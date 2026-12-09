@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AdminRouteImport } from './routes/_admin'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AdminIndexRouteImport } from './routes/_admin.index'
+import { Route as JoinTokenRouteImport } from './routes/join.$token'
 import { Route as RTokenRouteImport } from './routes/r.$token'
 import { Route as AdminEventsEventIdRouteImport } from './routes/_admin.events.$eventId'
 import { Route as AuthGoogleCallbackRouteImport } from './routes/auth.google.callback'
@@ -34,6 +35,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AdminRoute,
+} as any)
+const JoinTokenRoute = JoinTokenRouteImport.update({
+  id: '/join/$token',
+  path: '/join/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const RTokenRoute = RTokenRouteImport.update({
   id: '/r/$token',
@@ -81,6 +87,7 @@ const AdminEventsEventIdSendRoute = AdminEventsEventIdSendRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AdminIndexRoute
   '/login': typeof LoginRoute
+  '/join/$token': typeof JoinTokenRoute
   '/r/$token': typeof RTokenRoute
   '/events/$eventId': typeof AdminEventsEventIdRouteWithChildren
   '/auth/google/callback': typeof AuthGoogleCallbackRoute
@@ -92,6 +99,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/join/$token': typeof JoinTokenRoute
   '/r/$token': typeof RTokenRoute
   '/': typeof AdminIndexRoute
   '/auth/google/callback': typeof AuthGoogleCallbackRoute
@@ -105,6 +113,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_admin': typeof AdminRouteWithChildren
   '/login': typeof LoginRoute
+  '/join/$token': typeof JoinTokenRoute
   '/r/$token': typeof RTokenRoute
   '/_admin/': typeof AdminIndexRoute
   '/_admin/events/$eventId': typeof AdminEventsEventIdRouteWithChildren
@@ -120,6 +129,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/join/$token'
     | '/r/$token'
     | '/events/$eventId'
     | '/auth/google/callback'
@@ -131,6 +141,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/join/$token'
     | '/r/$token'
     | '/'
     | '/auth/google/callback'
@@ -143,6 +154,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_admin'
     | '/login'
+    | '/join/$token'
     | '/r/$token'
     | '/_admin/'
     | '/_admin/events/$eventId'
@@ -157,6 +169,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   LoginRoute: typeof LoginRoute
+  JoinTokenRoute: typeof JoinTokenRoute
   RTokenRoute: typeof RTokenRoute
   AuthGoogleCallbackRoute: typeof AuthGoogleCallbackRoute
 }
@@ -183,6 +196,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/join/$token': {
+      id: '/join/$token'
+      path: '/join/$token'
+      fullPath: '/join/$token'
+      preLoaderRoute: typeof JoinTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/r/$token': {
       id: '/r/$token'
@@ -277,6 +297,7 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   LoginRoute: LoginRoute,
+  JoinTokenRoute: JoinTokenRoute,
   RTokenRoute: RTokenRoute,
   AuthGoogleCallbackRoute: AuthGoogleCallbackRoute,
 }

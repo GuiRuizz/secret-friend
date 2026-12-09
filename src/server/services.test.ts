@@ -11,8 +11,12 @@ import {
   addWishlistItemForToken,
   deleteWishlistItemForToken,
 } from './services/wishlist'
+import { getSignupEvent, submitSignup } from './services/signup'
 import { getWhatsAppProviderInfo } from './whatsapp'
-import { createEventRecord } from './repositories/events'
+import {
+  createEventRecord,
+  setEventSignupToken,
+} from './repositories/events'
 import { createFamilyRecord } from './repositories/families'
 import { createParticipantRecord } from './repositories/participants'
 import {
@@ -260,6 +264,67 @@ describe('wishlist', () => {
         token: messages[0].publicToken!,
         title: 'Perigoso',
         url: 'javascript:alert(1)',
+      }),
+    ).rejects.toThrow()
+  })
+})
+
+describe('signup link', () => {
+  it('permite cadastro público por link e salva desejos', async () => {
+    const { event, family } = await seedEvent()
+    const token = 'signup-token-test-1234567890'
+    await setEventSignupToken(event.id, event.ownerUserId!, token)
+
+    const info = await getSignupEvent(token)
+    expect(info).not.toBeNull()
+    expect(info!.eventName).toBe('Amigo Secreto Teste')
+    expect(info!.acceptingSignups).toBe(true)
+    expect(info!.families.map((f) => f.id)).toContain(family.id)
+
+    const result = await submitSignup(token, {
+      name: 'Novo Participante',
+      phone: '5511999990000',
+      familyId: family.id,
+      wishlist: [
+        { title: 'Livro', url: 'https://www.amazon.com.br/dp/123' },
+        { title: 'Caneca', notes: 'Azul' },
+      ],
+    })
+    expect(result.ok).toBe(true)
+
+    // participante foi criado
+    const draw = await executeDraw(event.id, event.ownerUserId!)
+    expect(draw.ok).toBe(true)
+    const stored = await getDrawRecordByEvent(event.id)
+    const messages = await listMessageRecords(stored!.id)
+    const novo = messages.find((m) => m.participantName === 'Novo Participante')
+    expect(novo).toBeTruthy()
+
+    // desejos foram salvos (token público da mensagem do novo participante)
+    const publicResult = await getPublicDrawResult(novo!.publicToken!)
+    expect(publicResult).not.toBeNull()
+    expect(publicResult!.myWishlist.map((i) => i.title)).toEqual(
+      expect.arrayContaining(['Livro', 'Caneca']),
+    )
+  })
+
+  it('bloqueia cadastro quando o link é inválido ou o sorteio já existe', async () => {
+    expect(await getSignupEvent('token-inexistente-123')).toBeNull()
+
+    const { event, family, ownerUserId } = await seedEvent()
+    const token = 'signup-token-test-9999999999'
+    await setEventSignupToken(event.id, ownerUserId, token)
+    await executeDraw(event.id, ownerUserId)
+
+    const info = await getSignupEvent(token)
+    expect(info?.acceptingSignups).toBe(false)
+
+    await expect(
+      submitSignup(token, {
+        name: 'Tarde',
+        phone: '5511988880000',
+        familyId: family.id,
+        wishlist: [],
       }),
     ).rejects.toThrow()
   })
