@@ -7,7 +7,9 @@ import {
   disableSignupLink,
   enableSignupLink,
   regenerateSignupLink,
+  setSignupDeadline,
 } from '#/server/functions/events'
+import { formatDateTime } from '#/lib/format'
 import {
   ChevronRightIcon,
   CopyIcon,
@@ -59,7 +61,15 @@ function ParticipantsPage() {
   const [search, setSearch] = useState('')
   const [familyFilter, setFamilyFilter] = useState('all')
   const [signupOpen, setSignupOpen] = useState(false)
-  const [signupLoading, setSignupLoading] = useState<'enable' | 'regen' | 'disable' | null>(null)
+  const [signupLoading, setSignupLoading] = useState<
+    'enable' | 'regen' | 'disable' | 'deadline' | null
+  >(null)
+  const [deadlineInput, setDeadlineInput] = useState(() =>
+    toLocalInput(event.signupDeadline),
+  )
+  const deadlinePassed =
+    event.signupDeadline !== null &&
+    Date.parse(event.signupDeadline) <= Date.now()
 
   const signupUrl =
     event.signupToken && typeof window !== 'undefined'
@@ -102,6 +112,30 @@ function ParticipantsPage() {
       await router.invalidate()
     } catch (error) {
       toast.error('Não foi possível desativar', error instanceof Error ? error.message : 'Tente novamente.')
+    } finally {
+      setSignupLoading(null)
+    }
+  }
+
+  async function handleSaveDeadline(clear: boolean) {
+    if (!clear && !deadlineInput) {
+      toast.error('Informe a data e hora limite')
+      return
+    }
+    setSignupLoading('deadline')
+    try {
+      await setSignupDeadline({
+        data: {
+          eventId: event.id,
+          // datetime-local vem no fuso do navegador; salva em UTC.
+          deadline: clear ? null : new Date(deadlineInput).toISOString(),
+        },
+      })
+      if (clear) setDeadlineInput('')
+      toast.success(clear ? 'Prazo removido' : 'Prazo salvo')
+      await router.invalidate()
+    } catch (error) {
+      toast.error('Não foi possível salvar o prazo', error instanceof Error ? error.message : 'Tente novamente.')
     } finally {
       setSignupLoading(null)
     }
@@ -170,7 +204,7 @@ function ParticipantsPage() {
             <Button
               variant="secondary"
               onClick={() => setSignupOpen(true)}
-              disabled={families.length === 0}
+              disabled={locked || families.length === 0}
               leftIcon={<UserIcon size={18} />}
             >
               Link de cadastro
@@ -456,13 +490,6 @@ function ParticipantsPage() {
         }
       >
         <div className="space-y-4">
-          {locked ? (
-            <Alert tone="warning" title="Sorteio já realizado">
-              O evento já foi sorteado. Novas inscrições pelo link serão
-              bloqueadas até o sorteio ser refeito.
-            </Alert>
-          ) : null}
-
           {event.signupToken ? (
             <>
               <Field label="Link para compartilhar" htmlFor="signup-link">
@@ -488,6 +515,58 @@ function ParticipantsPage() {
                 Quem abrir o link vai escolher a família/grupo, informar nome e
                 WhatsApp e poderá cadastrar o que gostaria de ganhar.
               </p>
+
+              <Field
+                label="Prazo para entrar (opcional)"
+                htmlFor="signup-deadline"
+                hint="Depois desse horário o link para de aceitar inscrições. Sem prazo, vale até o sorteio."
+              >
+                <div className="flex flex-wrap gap-2">
+                  <Input
+                    id="signup-deadline"
+                    type="datetime-local"
+                    value={deadlineInput}
+                    onChange={(e) => setDeadlineInput(e.target.value)}
+                    className="min-w-0 flex-1"
+                    disabled={signupLoading !== null}
+                  />
+                  <Button
+                    variant="secondary"
+                    onClick={() => handleSaveDeadline(false)}
+                    loading={signupLoading === 'deadline'}
+                    disabled={signupLoading !== null}
+                  >
+                    Salvar prazo
+                  </Button>
+                  {event.signupDeadline ? (
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSaveDeadline(true)}
+                      disabled={signupLoading !== null}
+                    >
+                      Remover
+                    </Button>
+                  ) : null}
+                </div>
+              </Field>
+
+              {event.signupDeadline ? (
+                deadlinePassed ? (
+                  <Alert tone="warning" title="Prazo encerrado">
+                    As inscrições fecharam em{' '}
+                    {formatDateTime(event.signupDeadline)}. Para reabrir,
+                    salve um novo prazo ou remova o prazo.
+                  </Alert>
+                ) : (
+                  <p className="text-sm text-[var(--sea-ink-soft)]">
+                    Inscrições abertas até{' '}
+                    <strong className="text-[var(--sea-ink)]">
+                      {formatDateTime(event.signupDeadline)}
+                    </strong>
+                    .
+                  </p>
+                )
+              ) : null}
 
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -541,4 +620,12 @@ function ParticipantsPage() {
       </ConfirmDialog>
     </div>
   )
+}
+
+function toLocalInput(iso: string | null): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16)
 }

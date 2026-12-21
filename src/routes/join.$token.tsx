@@ -2,8 +2,9 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { getSignupEvent, submitSignup } from '#/server/functions/signup'
-import { formatCurrency } from '#/lib/format'
+import { formatCurrency, formatDateTime } from '#/lib/format'
 import { amazonSearchUrl } from '#/lib/wishlist'
+import { PhoneInput } from '#/components/PhoneInput'
 import {
   GiftIcon,
   LockIcon,
@@ -161,8 +162,18 @@ function JoinPage() {
                 Inscrições encerradas
               </h1>
               <p className="mt-2 text-sm leading-relaxed text-[var(--sea-ink-soft)]">
-                O sorteio do <strong>{event.eventName}</strong> já foi realizado,
-                então novas inscrições não são mais aceitas.
+                {event.closedReason === 'deadline' ? (
+                  <>
+                    O prazo para entrar no <strong>{event.eventName}</strong>{' '}
+                    terminou em {formatDateTime(event.signupDeadline)}. Fale com
+                    o organizador se ainda quiser participar.
+                  </>
+                ) : (
+                  <>
+                    O sorteio do <strong>{event.eventName}</strong> já foi
+                    realizado, então novas inscrições não são mais aceitas.
+                  </>
+                )}
               </p>
             </div>
           ) : event.families.length === 0 ? (
@@ -199,6 +210,11 @@ function JoinPage() {
                     </>
                   ) : null}
                 </p>
+                {event.signupDeadline ? (
+                  <p className="mt-2 text-sm font-semibold text-[var(--lagoon-deep)]">
+                    Inscrições até {formatDateTime(event.signupDeadline)}
+                  </p>
+                ) : null}
               </div>
 
               <form onSubmit={handleSubmit} className="mt-8 space-y-4">
@@ -217,16 +233,12 @@ function JoinPage() {
                 <Field
                   label="Seu WhatsApp"
                   htmlFor="join-phone"
-                  hint="Com DDD. Ex.: (11) 91234-5678"
+                  hint="Escolha o país e digite o número com DDD/código de área."
                 >
-                  <Input
+                  <PhoneInput
                     id="join-phone"
-                    type="tel"
-                    inputMode="tel"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="(11) 91234-5678"
-                    required
+                    onChange={setPhone}
                     disabled={saving}
                   />
                 </Field>

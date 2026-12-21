@@ -6,6 +6,7 @@ import {
   createEventRecord,
   deleteEventRecord,
   getEventRecord,
+  setEventSignupDeadline,
   setEventSignupToken,
   updateEventRecord,
 } from '../repositories/events'
@@ -320,6 +321,20 @@ export async function handleRegenerateSignupLink(eventId: string) {
 export async function handleDisableSignupLink(eventId: string) {
   const user = await requireUser()
   await assertOwnedEvent(eventId, user.id)
+  await setEventSignupDeadline(eventId, user.id, null)
   const updated = await setEventSignupToken(eventId, user.id, null)
+  return toEventDto(updated)
+}
+
+export async function handleSetSignupDeadline(
+  eventId: string,
+  deadline: string | null,
+) {
+  const user = await requireUser()
+  await assertOwnedEvent(eventId, user.id)
+  if (deadline && Date.parse(deadline) <= Date.now()) {
+    throw new Error('O prazo precisa ser uma data e hora no futuro.')
+  }
+  const updated = await setEventSignupDeadline(eventId, user.id, deadline)
   return toEventDto(updated)
 }

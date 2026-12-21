@@ -8,6 +8,7 @@ export interface EventRecord {
   eventDate: string | null
   suggestedGiftCents: number | null
   signupToken: string | null
+  signupDeadline: string | null
   createdAt: string
   updatedAt: string
 }
@@ -20,6 +21,7 @@ interface EventRow {
   event_date: string | null
   suggested_gift_cents: number | null
   signup_token: string | null
+  signup_deadline: string | null
   created_at: string
   updated_at: string
 }
@@ -36,6 +38,7 @@ function mapEvent(row: EventRow): EventRecord {
         ? null
         : Number(row.suggested_gift_cents),
     signupToken: row.signup_token ?? null,
+    signupDeadline: row.signup_deadline ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
@@ -143,6 +146,18 @@ export async function setEventSignupToken(
   await exec(
     'UPDATE events SET signup_token = ?, updated_at = ? WHERE id = ? AND owner_user_id = ?',
     [token, nowIso(), eventId, ownerUserId],
+  )
+  return (await getEventRecord(eventId, ownerUserId))!
+}
+
+export async function setEventSignupDeadline(
+  eventId: string,
+  ownerUserId: string,
+  deadline: string | null,
+): Promise<EventRecord> {
+  await exec(
+    'UPDATE events SET signup_deadline = ?, updated_at = ? WHERE id = ? AND owner_user_id = ?',
+    [deadline, nowIso(), eventId, ownerUserId],
   )
   return (await getEventRecord(eventId, ownerUserId))!
 }
