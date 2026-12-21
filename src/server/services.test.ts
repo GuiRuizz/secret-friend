@@ -15,6 +15,7 @@ import { getSignupEvent, submitSignup } from './services/signup'
 import { getWhatsAppProviderInfo } from './whatsapp'
 import {
   createEventRecord,
+  setEventSignupDeadline,
   setEventSignupToken,
 } from './repositories/events'
 import { createFamilyRecord } from './repositories/families'
@@ -327,6 +328,33 @@ describe('signup link', () => {
         wishlist: [],
       }),
     ).rejects.toThrow()
+  })
+
+  it('aceita cadastro antes do prazo e bloqueia depois', async () => {
+    const { event, family, ownerUserId } = await seedEvent()
+    const token = 'signup-token-test-prazo-123456'
+    await setEventSignupToken(event.id, ownerUserId, token)
+
+    const future = new Date(Date.now() + 60_000).toISOString()
+    await setEventSignupDeadline(event.id, ownerUserId, future)
+    const open = await getSignupEvent(token)
+    expect(open?.acceptingSignups).toBe(true)
+    expect(open?.signupDeadline).toBe(future)
+
+    const past = new Date(Date.now() - 60_000).toISOString()
+    await setEventSignupDeadline(event.id, ownerUserId, past)
+    const closed = await getSignupEvent(token)
+    expect(closed?.acceptingSignups).toBe(false)
+    expect(closed?.closedReason).toBe('deadline')
+
+    await expect(
+      submitSignup(token, {
+        name: 'Atrasado',
+        phone: '5511977770000',
+        familyId: family.id,
+        wishlist: [],
+      }),
+    ).rejects.toThrow('prazo')
   })
 })
 

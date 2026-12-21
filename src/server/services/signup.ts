@@ -11,6 +11,12 @@ export interface PublicSignupEvent {
   suggestedGiftCents: number | null
   families: Array<{ id: string; name: string }>
   acceptingSignups: boolean
+  closedReason: 'draw' | 'deadline' | null
+  signupDeadline: string | null
+}
+
+function deadlinePassed(deadline: string | null): boolean {
+  return deadline !== null && Date.parse(deadline) <= Date.now()
 }
 
 export interface SignupWishlistItemInput {
@@ -50,12 +56,20 @@ export async function getSignupEvent(
   const draw = await getDrawRecordByEvent(event.id)
   const families = await listFamilyRecords(event.id)
 
+  const closedReason = draw
+    ? 'draw'
+    : deadlinePassed(event.signupDeadline)
+      ? 'deadline'
+      : null
+
   return {
     eventName: event.name,
     eventDate: event.eventDate,
     suggestedGiftCents: event.suggestedGiftCents,
     families: families.map((family) => ({ id: family.id, name: family.name })),
-    acceptingSignups: !draw,
+    acceptingSignups: closedReason === null,
+    closedReason,
+    signupDeadline: event.signupDeadline,
   }
 }
 
@@ -73,6 +87,9 @@ export async function submitSignup(
     throw new Error(
       'Este evento já realizou o sorteio e não aceita novas inscrições.',
     )
+  }
+  if (deadlinePassed(event.signupDeadline)) {
+    throw new Error('O prazo de inscrição deste evento terminou.')
   }
 
   const name = input.name.trim()

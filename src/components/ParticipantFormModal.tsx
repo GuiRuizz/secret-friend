@@ -3,7 +3,8 @@ import type { FormEvent } from 'react'
 import type { FamilyDto, ParticipantDto } from '#/lib/types'
 import { normalizePhone } from '#/lib/phone'
 import { createParticipant, updateParticipant } from '#/server/functions/events'
-import { AlertCircleIcon, WhatsAppIcon } from './icons'
+import { AlertCircleIcon } from './icons'
+import { PhoneInput } from './PhoneInput'
 import { Button, Field, Input, Modal, Select, Switch, useFieldId } from './ui'
 
 export function ParticipantFormModal({
@@ -165,26 +166,15 @@ export function ParticipantFormModal({
           htmlFor="participant-phone"
           hint={
             participant
-              ? `Atual: ${participant.phoneMasked}. Digite o número novamente (com DDD).`
-              : 'Aceita (11) 91234-5678, 11912345678 ou +55 11 91234-5678.'
+              ? `Atual: ${participant.phoneMasked}. Escolha o país e digite o número novamente.`
+              : 'Escolha o país e digite o número; a máscara se ajusta sozinha.'
           }
         >
-          <div className="relative">
-            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--success)]">
-              <WhatsAppIcon size={17} />
-            </span>
-            <Input
-              id="participant-phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              className="pl-10"
-              placeholder="(11) 91234-5678"
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              required
-            />
-          </div>
+          <PhoneInput
+            id="participant-phone"
+            value={phone}
+            onChange={setPhone}
+          />
         </Field>
 
         <div className="rounded-2xl border border-[var(--line)] bg-[var(--chip-bg)] p-4">

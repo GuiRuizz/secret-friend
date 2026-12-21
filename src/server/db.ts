@@ -273,6 +273,16 @@ async function migrateEventsSignupToken(db: Client): Promise<void> {
   )
 }
 
+async function migrateEventsSignupDeadline(db: Client): Promise<void> {
+  const columns = await db.execute("PRAGMA table_info('events')")
+  const hasColumn = columns.rows.some(
+    (column) => (column as { name?: string }).name === 'signup_deadline',
+  )
+  if (!hasColumn) {
+    await db.execute('ALTER TABLE events ADD COLUMN signup_deadline TEXT')
+  }
+}
+
 async function initDatabase(db: Client): Promise<void> {
   await db.execute('PRAGMA foreign_keys = ON')
   await db.executeMultiple(SCHEMA)
@@ -280,6 +290,7 @@ async function initDatabase(db: Client): Promise<void> {
   await migrateMessagesPublicToken(db)
   await migrateEventsOwner(db)
   await migrateEventsSignupToken(db)
+  await migrateEventsSignupDeadline(db)
 }
 
 export async function getDb(): Promise<Client> {

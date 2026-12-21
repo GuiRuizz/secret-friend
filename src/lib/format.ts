@@ -11,6 +11,8 @@ const dateTimeFormatter = new Intl.DateTimeFormat('pt-BR', {
   year: 'numeric',
   hour: '2-digit',
   minute: '2-digit',
+  // Fixo para o servidor (UTC na Vercel) e o navegador mostrarem o mesmo horário.
+  timeZone: 'America/Sao_Paulo',
 })
 
 const currencyFormatter = new Intl.NumberFormat('pt-BR', {

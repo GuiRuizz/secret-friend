@@ -174,6 +174,18 @@ export const regenerateSignupLink = createServerFn({ method: 'POST' })
     return handleRegenerateSignupLink(data.eventId)
   })
 
+export const setSignupDeadline = createServerFn({ method: 'POST' })
+  .validator(
+    z.object({
+      eventId: z.string().min(1),
+      deadline: z.iso.datetime({ offset: true }).nullable(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { handleSetSignupDeadline } = await import('#/server/handlers/events')
+    return handleSetSignupDeadline(data.eventId, data.deadline)
+  })
+
 export const disableSignupLink = createServerFn({ method: 'POST' })
   .validator(eventIdSchema)
   .handler(async ({ data }) => {

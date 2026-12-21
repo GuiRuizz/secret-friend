@@ -9,6 +9,7 @@ export interface EventDto {
   eventDate: string | null
   suggestedGiftCents: number | null
   signupToken: string | null
+  signupDeadline: string | null
   createdAt: string
   updatedAt: string
 }
