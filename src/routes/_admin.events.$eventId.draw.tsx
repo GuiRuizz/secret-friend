@@ -2,7 +2,7 @@ import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Route as EventRoute } from './_admin.events.$eventId'
 import type { DrawIssue } from '#/lib/draw/types'
-import type { DrawRevealDto } from '#/lib/types'
+import type { DrawRevealDto, ParticipantDto } from '#/lib/types'
 import { executeDraw, resetDraw, revealDraw } from '#/server/functions/draw'
 import { formatDateTime } from '#/lib/format'
 import {
@@ -15,6 +15,7 @@ import {
   LockIcon,
   RefreshIcon,
   ShieldIcon,
+  ShuffleIcon,
   SparklesIcon,
   UsersIcon,
 } from '#/components/icons'
@@ -52,6 +53,20 @@ function DrawPage() {
 
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false)
   const [resetLoading, setResetLoading] = useState(false)
+
+  const [starter, setStarter] = useState<ParticipantDto | null>(null)
+  const [starterRound, setStarterRound] = useState(0)
+
+  function pickStarter() {
+    // Exclui quem acabou de sair para não repetir duas vezes seguidas.
+    const pool =
+      participants.length > 1
+        ? participants.filter((p) => p.id !== starter?.id)
+        : participants
+    const index = crypto.getRandomValues(new Uint32Array(1))[0] % pool.length
+    setStarter(pool[index])
+    setStarterRound((round) => round + 1)
+  }
 
   const hasSentMessages = messageStats.sent > 0 || messageStats.sending > 0
   const canDraw = drawPreview.feasible && participants.length >= 3
@@ -398,6 +413,43 @@ function DrawPage() {
           <div className="space-y-5">
             <Card className="p-5">
               <h2 className="flex items-center gap-2 text-sm font-bold text-[var(--sea-ink)]">
+                <ShuffleIcon size={17} className="text-[var(--lagoon-deep)]" />
+                Quem começa
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--sea-ink-soft)]">
+                Sorteie quem abre a revelação. Pode sortear quantas vezes
+                quiser, sem repetir quem acabou de sair; nada é salvo, você
+                anuncia o escolhido.
+              </p>
+              {starter ? (
+                <div
+                  aria-live="polite"
+                  className="mt-4 rounded-2xl border border-[var(--chip-line)] bg-[var(--accent-soft)] p-4 text-center"
+                >
+                  <p className="text-[0.68rem] font-bold uppercase tracking-[0.12em] text-[var(--sea-ink-soft)]">
+                    Quem começa é
+                  </p>
+                  <p className="display-title mt-1 text-2xl font-bold text-[var(--lagoon-deep)]">
+                    {starter.name}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--sea-ink-soft)]">
+                    Sorteio nº {starterRound}
+                  </p>
+                </div>
+              ) : null}
+              <Button
+                variant="secondary"
+                className="mt-4 w-full"
+                onClick={pickStarter}
+                disabled={participants.length === 0}
+                leftIcon={<ShuffleIcon size={16} />}
+              >
+                {starter ? 'Sortear de novo' : 'Sortear quem começa'}
+              </Button>
+            </Card>
+
+            <Card className="p-5">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-[var(--sea-ink)]">
                 <RefreshIcon size={17} className="text-[var(--lagoon-deep)]" />
                 Refazer o sorteio
               </h2>
@@ -515,7 +567,9 @@ function DrawPage() {
         loading={resetLoading}
       >
         <p className="text-sm text-[var(--sea-ink-soft)]">
-          O sorteio atual, os links e o histórico de mensagens deste sorteio serão apagados. Se alguém já recebeu o link antigo, ele deixará de funcionar.
+          O sorteio atual, os links e o histórico de mensagens deste sorteio
+          serão apagados. Se alguém já recebeu o link antigo, ele deixará de
+          funcionar.
         </p>
       </ConfirmDialog>
     </div>
