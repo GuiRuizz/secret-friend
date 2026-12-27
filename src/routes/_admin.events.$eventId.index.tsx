@@ -142,7 +142,7 @@ function EventOverviewPage() {
 
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
         <Card className="p-5">
-          <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="island-kicker">Passo a passo</p>
               <h2 className="display-title mt-1 text-xl font-bold text-[var(--sea-ink)]">
@@ -158,7 +158,7 @@ function EventOverviewPage() {
             {steps.map((step, index) => (
               <li
                 key={step.title}
-                className="flex items-start gap-3 rounded-xl border border-[var(--line)] bg-[var(--chip-bg)] p-3.5"
+                className="grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-2 rounded-xl border sm:grid-cols-[auto_1fr_auto] border-[var(--line)] bg-[var(--chip-bg)] p-3.5"
               >
                 <span
                   className={
@@ -169,7 +169,7 @@ function EventOverviewPage() {
                 >
                   {step.done ? <CheckIcon size={15} /> : index + 1}
                 </span>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0">
                   <p className="text-sm font-bold text-[var(--sea-ink)]">
                     {step.title}
                   </p>
@@ -180,7 +180,7 @@ function EventOverviewPage() {
                 <Link
                   to={step.to}
                   params={{ eventId: event.id }}
-                  className="mt-0.5 inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[var(--lagoon-deep)] no-underline hover:underline"
+                  className="col-start-2 inline-flex items-center gap-1 justify-self-start text-xs sm:col-start-auto sm:mt-0.5 sm:justify-self-end font-bold text-[var(--lagoon-deep)] no-underline hover:underline"
                 >
                   {step.action}
                   <ChevronRightIcon size={13} />
